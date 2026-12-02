@@ -7,6 +7,7 @@ import { Glass } from '../src/core/glass-state';
 import { getLiquid } from '../src/core/liquids';
 import { Faucet } from '../src/core/pour';
 import { createRng } from '../src/core/rng';
+import Matter from 'matter-js';
 import { Pile } from '../src/core/solids';
 import { getVessel, makeVessel, VESSEL_IDS } from '../src/core/vessels';
 
@@ -463,6 +464,37 @@ describe('canicas y monedas', () => {
       expect(g.pile!.fill.count).toBe(1);
       expect(g.pile!.fill.height).toBeLessThan(0.2);
     }
+  });
+
+  it('el turno no pasa hasta que todo está quieto (02-12-2026)', () => {
+    for (const content of ['canicas', 'monedas'] as const) {
+      const g = partida(content, 5);
+      for (let k = 0; k < 12 && g.phase !== 'desborde'; k++) {
+        g.ready();
+        pour(g, 0.6);
+        if (g.phase !== 'turno') break;
+        const rapida = Math.max(...g.pile!.pieces.map(p => p.body.speed));
+        expect(rapida, `${content}, turno ${k}`).toBeLessThanOrEqual(config.solids.calmSpeed);
+      }
+    }
+  });
+
+  it('si algo se cae antes de que el siguiente eche, pierde quien echó lo último', () => {
+    const g = partida('canicas');
+    g.ready();
+    const ana = g.current;
+    pour(g, 0);
+    expect(g.phase).toBe('turno');
+    g.ready();
+    expect(g.current).not.toBe(ana);
+    // Derrumbe: la canica de Ana sale por encima del borde y cae fuera, sin que el otro toque nada.
+    const b = g.pile!.pieces[0].body;
+    Matter.Body.setPosition(b, { x: 150, y: -40 });
+    for (let i = 0; i < 120 && g.phase === 'echando'; i++) g.step(DT);
+    expect(g.phase).toBe('desborde');
+    expect(g.loser).toBe(ana);
+    expect(g.players[ana].alive).toBe(false);
+    expect(g.history.at(-1)!.player).toBe(ana);
   });
 
   it('mantener echa un puñado: una pieza cada intervalo', () => {

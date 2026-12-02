@@ -96,6 +96,9 @@ export class Game {
   private pressStartedAt: number | null = null;
   private releasedAt: number | null = null;
   private quietSince: number | null = null;
+  /** Con piezas: quién echó la última. Si algo se cae antes de que el siguiente eche la suya, es
+   * un derrumbe de lo de antes y la culpa es de ese, no del que acaba de coger el móvil (02-12-2026). */
+  private lastDropper: number | null = null;
   private pouredThisTurn = 0;
   private turnStartedAt = 0;
   private lastDropAt = 0;
@@ -180,6 +183,7 @@ export class Game {
       this.pile.drop();
       this.pouredThisTurn++;
       this.lastDropAt = this.time;
+      this.lastDropper = this.current;
     }
   }
 
@@ -235,6 +239,7 @@ export class Game {
       pile.drop();
       this.pouredThisTurn++;
       this.lastDropAt = this.time;
+      this.lastDropper = this.current;
     }
 
     const wasOverflowed = this.overflowed;
@@ -269,9 +274,11 @@ export class Game {
     if (!wasOverflowed && this.overflowed && this.phase === 'echando') {
       this.faucet.stopStream();
       this.pressedAt = null;
-      this.record(true);
-      this.loser = this.current;
-      this.players[this.current].alive = false;
+      // Con piezas, lo que se cae antes de que este jugador eche nada viene del turno anterior.
+      const culpa = pile && this.pouredThisTurn === 0 && this.lastDropper !== null ? this.lastDropper : this.current;
+      this.record(true, culpa);
+      this.loser = culpa;
+      this.players[culpa].alive = false;
       this.phase = 'desborde';
     }
 
@@ -311,6 +318,7 @@ export class Game {
     this.turnsThisRound = 0;
     this.loser = null;
     this.pressedAt = null;
+    this.lastDropper = null;
     this.played.add(combo(this.vesselId, this.contentId));
     // Con sólidos, el vaso de líquido se queda vacío (lo usa el dibujo para el cristal).
     const id = this.contentId;
@@ -322,10 +330,10 @@ export class Game {
     this.phase = 'turno';
   }
 
-  private record(overflowed: boolean) {
+  private record(overflowed: boolean, player = this.current) {
     this.history.push({
       round: this.round,
-      player: this.current,
+      player,
       poured: this.pouredThisTurn,
       volumeAfter: this.glass.volume,
       hesitation: (this.pressStartedAt ?? this.time) - this.turnStartedAt,

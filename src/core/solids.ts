@@ -21,6 +21,10 @@ const FLOOR = 4;
 /** Hasta dónde llega la mesa a cada lado (px): lo que se sale se queda a la vista. */
 const TABLE_HALF = 175;
 const SUBSTEPS = 2;
+/** Holgura (px) entre la pieza que nace y la más alta del montón bajo el grifo (UB-10). */
+const SPAWN_GAP = 2;
+/** Por encima de esta velocidad (px por paso del motor) una pieza va cayendo, no es montón. */
+const SPAWN_FALLING = 1;
 
 /** Las ocho monedas de euro: diámetro y grosor en mm (de 1 céntimo a 2 €). */
 export const COINS = [
@@ -105,11 +109,11 @@ export class Pile {
   drop() {
     const { rng, cfg: { solids: s } } = this;
     const jit = rng.signed() * 0.5;
-    const y = -(this.hPx + s.spawnHeight);
     let body: Matter.Body;
     let piece: Omit<Piece, 'body' | 'x' | 'y' | 'angle'>;
     if (this.kind === 'canicas') {
       const r = s.marbleMin + rng.next() * Math.max(0, s.marbleMax - s.marbleMin);
+      const y = -this.spawnY(jit * 16, r);
       body = Matter.Bodies.circle(jit * 16, y, r, {
         restitution: s.marbleBounce, friction: s.marbleFriction, frictionStatic: 0.15, frictionAir: 0.004, density: 0.004,
       });
@@ -119,6 +123,7 @@ export class Pile {
       const c = COINS[variant];
       const scale = this.cfg.coinScaleByVessel[this.vessel.id] ?? s.coinScale;
       const w = c.d * scale, h = Math.max(3.5, c.t * scale * 1.6);
+      const y = -this.spawnY(jit * 22, Math.hypot(w, h) / 2);
       body = Matter.Bodies.rectangle(jit * 22, y, w, h, {
         chamfer: { radius: Math.min(2, h / 2 - 0.5) }, restitution: 0.06, friction: s.coinFriction,
         frictionStatic: 0.7, frictionAir: 0.01, density: 0.008, angle: rng.next() * Math.PI,
@@ -130,6 +135,24 @@ export class Pile {
     Matter.Composite.add(this.engine.world, body);
     this.pieces.push({ ...piece, body, x: body.position.x, y: -body.position.y, angle: -body.angle });
     this.calmFor = 0;
+  }
+
+  /**
+   * Altura (px, hacia arriba) a la que nace una pieza de medio tamaño `half` en `x`: la de serie
+   * (spawnHeight sobre el borde) o, si el montón ya asoma hasta ahí bajo el grifo, justo encima de
+   * la pieza más alta que tiene debajo (UB-10). Antes nacía dentro del montón y lo hacía saltar.
+   */
+  private spawnY(x: number, half: number) {
+    let top = this.hPx + this.cfg.solids.spawnHeight;
+    for (const p of this.pieces) {
+      // Solo el montón: una pieza que aún cae (al mantener) no sube la boca, o cada una
+      // nacería encima de la anterior y la columna treparía por el aire.
+      if (p === this.out || p.escaped || p.body.speed > SPAWN_FALLING) continue;
+      const pHalf = p.kind === 'canicas' ? p.w : Math.hypot(p.w, p.h) / 2;
+      if (Math.abs(p.x - x) >= half + pHalf) continue;
+      top = Math.max(top, p.y + pHalf + half + SPAWN_GAP);
+    }
+    return top;
   }
 
   /** Avanza dt segundos. */

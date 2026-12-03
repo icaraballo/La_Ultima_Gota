@@ -836,3 +836,27 @@ describe('equilibrado del simulador (v0.15.0)', () => {
     expect(config.leak.maxPerTurn).toBeLessThan(config.dropVolume * (1 - config.dropVariance));
   });
 });
+
+describe('la pieza nueva nace encima del montón (UB-10, v0.17.10)', () => {
+  for (const kind of ['canicas', 'monedas'] as const) {
+    it(`${kind}: con el montón hasta el grifo, la nueva no nace dentro`, () => {
+      const vaso = getVessel('cilindro');
+      const p = new Pile(kind, vaso, createRng(5), config);
+      const hPx = 250 * vaso.height;
+      // Sin montón, nace donde siempre: spawnHeight por encima del borde.
+      p.drop();
+      expect(-p.pieces[0].body.position.y).toBeCloseTo(hPx + config.solids.spawnHeight, 5);
+      // Como en la foto: la pieza se queda quieta justo en la boca del grifo.
+      const tapon = p.pieces[0];
+      Matter.Body.setStatic(tapon.body, true);
+      Matter.Body.setPosition(tapon.body, { x: 0, y: -(hPx + config.solids.spawnHeight) });
+      p.step(DT);
+      p.drop();
+      const nueva = p.pieces[1];
+      const mitad = (q: typeof nueva) => (q.kind === 'canicas' ? q.w : Math.hypot(q.w, q.h) / 2);
+      // Por encima del tapón, sin solaparse con él.
+      expect(-nueva.body.position.y).toBeGreaterThanOrEqual(-tapon.body.position.y + mitad(tapon) + mitad(nueva));
+      expect(Matter.Collision.collides(nueva.body, tapon.body)).toBeNull();
+    });
+  }
+});

@@ -26,7 +26,7 @@ describe('esc()', () => {
 });
 
 describe('sanearPreparacion()', () => {
-  const base = { names: ['', ''], vessel: 'cilindro', liquid: 'agua', randomOrder: false, turnTime: 0 };
+  const base = { names: ['', ''], vessel: 'cilindro', liquid: 'agua', randomOrder: true, turnTime: 0 };
 
   it.each([null, undefined, 3, 'texto', [], {}])('%j → la preparación base', raw => {
     expect(sanearPreparacion(raw)).toEqual(base);
@@ -46,10 +46,11 @@ describe('sanearPreparacion()', () => {
     expect(p.vessel).toBe('cilindro');
     expect(p.liquid).toBe('agua');
   });
-  it('orden aleatorio solo si es true', () => {
-    expect(sanearPreparacion({ randomOrder: 'si' }).randomOrder).toBe(false);
-    expect(sanearPreparacion({ randomOrder: 1 }).randomOrder).toBe(false);
+  it('orden aleatorio de serie; solo se quita si es false', () => {
+    expect(sanearPreparacion({ randomOrder: 'si' }).randomOrder).toBe(true);
+    expect(sanearPreparacion({ randomOrder: 1 }).randomOrder).toBe(true);
     expect(sanearPreparacion({ randomOrder: true }).randomOrder).toBe(true);
+    expect(sanearPreparacion({ randomOrder: false }).randomOrder).toBe(false);
   });
   it('tiempo por turno: solo 10 o 5 s; lo demás, sin límite', () => {
     expect(sanearPreparacion({ turnTime: 10 }).turnTime).toBe(10);

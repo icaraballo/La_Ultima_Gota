@@ -37,8 +37,8 @@ export const config = {
   /** Pausa tras caer lo echado antes de pasar al siguiente turno (s), para ver cómo queda. */
   turnEndDelay: 0.8,
 
-  /** Variación oculta del menisco en cada ronda: ±10 %. */
-  meniscusVariance: 0.10,
+  /** Variación oculta del menisco en cada ronda: ±50 % (era ±10 %; v0.17.11, para que el abombado no delate la última gota). */
+  meniscusVariance: 0.5,
   /** Desde qué llenado empieza la vibración de cercanía (fase 6). */
   nearBrimHapticStart: 0.85,
 
@@ -96,8 +96,10 @@ export const config = {
    * con 0.08 quien solo tocaba nunca llenaba y la ronda no acababa (simulador, 23-10-2026).
    * rate 0.006 (era 0.05, v0.15.1): con el tope nuevo, a 0.05 se vaciaba en 0,3 s y el chorrito no
    * se llegaba a ver; así dura ~2,5 s del pase. El simulador da lo mismo (fuga · agua 6,1 vueltas).
+   * v0.17.11: también se escapa mientras se echa (pedido de un tester), con su propio tope: maxPerTurn
+   * 0,015 → 0,007 por fase (0,014 por turno); con 0,015 en cada fase la ronda se hacía eterna (8,4 vueltas).
    */
-  leak: { height: 0.45, rate: 0.006, maxPerTurn: 0.015, sizePx: 30 },
+  leak: { height: 0.45, rate: 0.006, maxPerTurn: 0.007, sizePx: 30 },
 
   /**
    * Esmerilado (v0.16.0, decisión de Iñigo del 26-10-2026; sustituye al desvío de la v0.11.0):

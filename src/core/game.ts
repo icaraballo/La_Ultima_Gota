@@ -250,9 +250,9 @@ export class Game {
       const arrived = this.faucet.step(dt);
       this.glass.step(dt);
       this.glass.add(arrived, this.faucet.arrivedFoam);
-      // Vaso con fuga: mientras se pasa el móvil se escapa, con tope por pase y hasta el agujero.
+      // Vaso con fuga: se escapa al pasar el móvil y también mientras se echa (v0.17.11), con tope por fase y hasta el agujero.
       this.leaking = false;
-      if (this.glass.vessel.leaks && this.phase === 'turno') {
+      if (this.glass.vessel.leaks && (this.phase === 'turno' || this.phase === 'echando') && !this.overflowed) {
         const { leak } = cfg;
         const floor = this.glass.vessel.heightToVolume(leak.height);
         const quiere = Math.min(leak.rate * dt, leak.maxPerTurn - this.leakedThisPass);
@@ -294,6 +294,7 @@ export class Game {
           this.record(false);
           this.turn = (this.turn + 1) % this.order.length;
           this.turnsThisRound++;
+          this.leakedThisPass = 0; // el pase del móvil tiene su propio tope
           this.phase = 'turno';
         }
       }

@@ -141,10 +141,10 @@ describe('menisco y desborde', () => {
     expect(g.volume).toBe(g.limit); // lo de más se derrama
   });
 
-  it('el margen varía ±10 % por ronda', () => {
+  it('el margen varía ±50 % por ronda', () => {
     const margenes = Array.from({ length: 200 }, (_, i) => new Glass(getVessel('cilindro'), agua, createRng(i), config).margin);
-    expect(Math.min(...margenes)).toBeGreaterThanOrEqual(agua.meniscus * 0.9);
-    expect(Math.max(...margenes)).toBeLessThanOrEqual(agua.meniscus * 1.1);
+    expect(Math.min(...margenes)).toBeGreaterThanOrEqual(agua.meniscus * 0.5);
+    expect(Math.max(...margenes)).toBeLessThanOrEqual(agua.meniscus * 1.5);
     expect(new Set(margenes).size).toBeGreaterThan(150);
   });
 });
@@ -627,13 +627,14 @@ describe('vaso con fuga (v0.10.0)', () => {
     expect(g.leaking).toBe(false);
   });
 
-  it('no baja del agujero ni se escapa durante el turno', () => {
+  it('también se escapa mientras se echa, con su tope, y no baja del agujero', () => {
     const g = new Game(['A', 'B'], { seed: 3, vessel: 'fuga' });
     g.ready();
     g.glass.add(0.47);
     const v = g.glass.volume;
     for (let i = 0; i < 120; i++) g.step(dt);
-    expect(g.glass.volume).toBeGreaterThanOrEqual(v); // echando: nada
+    expect(v - g.glass.volume).toBeGreaterThan(0); // echando: también pierde
+    expect(v - g.glass.volume).toBeLessThanOrEqual(config.leak.maxPerTurn + 1e-9);
     const floor = g.glass.vessel.heightToVolume(config.leak.height);
     g.glass.leak(1, floor);
     expect(g.glass.volume).toBeCloseTo(floor, 6);

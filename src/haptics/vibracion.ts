@@ -54,9 +54,10 @@ export class Vibracion {
     }
   }
 
-  /** Cada imagen: chorro suave mientras cae y, si está activada, la cercanía al borde. */
+  /** Cada imagen: chorro suave mientras cae y, si está activada, la cercanía al borde; solo con el
+   * dedo puesto (v0.17.11: antes seguía vibrando al soltar, mientras todo se asentaba). */
   actualizar(e: Estado, ahora: number) {
-    if (!this.activa || !puedeVibrar() || !e.enJuego || ahora < this.siguiente) return;
+    if (!this.activa || !puedeVibrar() || !e.enJuego || !e.pulsando || ahora < this.siguiente) return;
     const cerca = this.cercania ? pulsoCercania(e.nivel) : null;
     if (cerca) {
       vibra(cerca.dura);

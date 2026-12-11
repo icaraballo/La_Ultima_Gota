@@ -18,6 +18,8 @@ export interface Estado {
   nivel: number;
   /** Alguien está echando (de «¡Listo!» a que acaba su turno). */
   enJuego: boolean;
+  /** Hay un dedo en el dispensador ahora mismo (la vibración continua solo va entonces). */
+  pulsando: boolean;
 }
 
 export class Observador {
@@ -63,6 +65,7 @@ export class Observador {
       chorro: Math.min(1, g.faucet.flow / this.flowMax),
       nivel,
       enJuego: g.phase === 'echando',
+      pulsando: g.pressing,
     };
   }
 }

@@ -38,7 +38,7 @@ export function sanearPreparacion(raw: unknown): Preparacion {
     names,
     vessel: VASOS.includes(p.vessel as string) ? (p.vessel as Preparacion['vessel']) : 'cilindro',
     liquid: CONTENIDOS.includes(p.liquid as string) ? (p.liquid as Preparacion['liquid']) : 'agua',
-    randomOrder: p.randomOrder === true,
+    randomOrder: p.randomOrder !== false, // de serie, marcado (v0.17.11)
     turnTime: (TIEMPOS as readonly unknown[]).includes(p.turnTime) ? (p.turnTime as number) : 0,
   };
 }

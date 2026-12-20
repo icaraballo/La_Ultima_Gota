@@ -12,11 +12,13 @@ export const config = {
   /** Volumen base de una gota (~40 gotas para llenar un cilindro). Era 0,006 (el documento):
    * con una pulsación por turno, «solo tocar» alargaba la ronda de 4 a ~31 vueltas; con 0,025,
    * ~7,5 si todos tocan y ~2,3 si echan chorro (objetivo: 3–6). Bots, 19-10-2026. */
-  dropVolume: 0.025,
+  dropVolume: 0.0345,
   /** Variación de cada gota: ±30 %. */
   dropVariance: 0.30,
-  /** Probabilidad de que un toque suelte 1, 2 o 3 gotas. */
-  dropCountWeights: [0.70, 0.22, 0.08],
+  /** Probabilidad de que un toque suelte 1, 2 o 3 gotas. Una sola desde v0.17.12: los testers
+   * veían «a veces echa dos gotas» como un fallo. dropVolume pasó de 0,025 a 0,0345 (= 0,025 × el
+   * 1,38 gotas que echaba de media un toque) para que la duración de la ronda no cambie. */
+  dropCountWeights: [1, 0, 0],
   /** Separación entre las gotas de un mismo toque (s). */
   dropInterval: 0.09,
 
@@ -56,7 +58,7 @@ export const config = {
   /**
    * Canicas y monedas (UG-DESIGN §7.4), valores de serie del prototipo. Tamaños en píxeles del
    * motor (el vaso mide 250 de alto y 155 de ancho). interval (s): una pieza cada tanto al
-   * mantener. spawnHeight: desde cuánto por encima del borde caen. El turno acaba cuando nada se
+   * mantener. spawnHeight: altura absoluta (sobre el fondo del vaso) donde nacen las monedas. El turno acaba cuando nada se
    * mueve más rápido que calmSpeed durante calmTime (s), o a los maxSettle s de soltar.
    * calmSpeed 0.05 y calmTime 0.6 (eran 0.15 y 0.3, 02-12-2026): con los de antes el montón se daba
    * por quieto mientras una pieza aún se deslizaba, y se caía ya en el turno del siguiente.
@@ -69,7 +71,13 @@ export const config = {
   solids: {
     marbleMin: 12, marbleMax: 19, marbleBounce: 0.3, marbleFriction: 0.04,
     coinScale: 3.2, coinFriction: 0.45, wallFriction: 0.25,
-    interval: 0.22, spawnHeight: 50,
+    interval: 0.22, spawnHeight: 300,
+    /** Las canicas nacen dentro de la tolva y salen por la boca. Las tres alturas son absolutas (px
+     * del motor sobre el fondo del vaso): el grifo está siempre a la misma altura, sea cual sea el
+     * vaso (el chupito, más bajo, tiene la boca mucho más arriba que su borde). */
+    marbleSpawnHeight: 345,
+    /** Altura de la boca de la tolva (250 del vaso recto + 56): si el montón llega ahí, taponas y pierdes. */
+    mouthHeight: 306,
     calmSpeed: 0.05, calmTime: 0.6, maxSettle: 10,
   },
 
@@ -77,8 +85,11 @@ export const config = {
    * Tamaño de las monedas en los vasos que no usan `solids.coinScale` (v0.15.0). La botella va al
    * revés que los demás: las monedas grandes se atascan en el cuello y la ronda se acaba enseguida
    * (×2.4: 1,6 vueltas; ×3.2: 0,7 y el 30 % lo pierde el primero; ×2.0: 5,0). Es muy sensible.
+   * v0.17.12: con el tapón en la boca del grifo (el montón que la toca pierde) las monedas dan
+   * rondas más cortas en los vasos que amontonan por encima del borde; se achican en copa (2.4),
+   * pecera y tarta (2.8) y botella (1.8). Simulador del 20-12-2026, 16 rondas (ver la nota de la versión).
    */
-  coinScaleByVessel: { botella: 2.0 } as Record<string, number>,
+  coinScaleByVessel: { botella: 1.8, copa: 2.4, pecera: 2.8, tarta: 2.8 } as Record<string, number>,
 
   /**
    * Multiplicador de `rise` de la leche en los vasos que no suben al ritmo de serie (v0.17.0,

@@ -25,6 +25,8 @@ const SUBSTEPS = 2;
 const SPAWN_GAP = 2;
 /** Por encima de esta velocidad (px por paso del motor) una pieza va cayendo, no es montón. */
 const SPAWN_FALLING = 1;
+/** Medio ancho (px) de la boca de la tolva: lo que está más a un lado no la tapona. */
+const MOUTH_HALF = 28;
 
 /** Las ocho monedas de euro: diámetro y grosor en mm (de 1 céntimo a 2 €). */
 export const COINS = [
@@ -58,6 +60,8 @@ export class Pile {
   /** El perfil del vaso como polígono (x, y hacia arriba), para saber qué está dentro. */
   private poly: { x: number; y: number }[] = [];
   private calmFor = 0;
+  /** La pieza que no pudo salir porque el montón tapaba la boca del grifo. */
+  private plugged: Piece | null = null;
   /** Alto de este vaso en px del motor (el chupito es más bajo). */
   private readonly hPx: number;
   /** Alturas (px) entre las que la pared derecha tiene el agujero, o null. */
@@ -110,11 +114,13 @@ export class Pile {
     const { rng, cfg: { solids: s } } = this;
     const jit = rng.signed() * 0.5;
     let body: Matter.Body;
+    let blocked = false;
     let piece: Omit<Piece, 'body' | 'x' | 'y' | 'angle'>;
     if (this.kind === 'canicas') {
       const r = s.marbleMin + rng.next() * Math.max(0, s.marbleMax - s.marbleMin);
-      const y = -this.spawnY(jit * 16, r);
-      body = Matter.Bodies.circle(jit * 16, y, r, {
+      const sp = this.spawnY(jit * 10, r, s.marbleSpawnHeight);
+      blocked = sp.blocked;
+      body = Matter.Bodies.circle(jit * 10, -sp.y, r, {
         restitution: s.marbleBounce, friction: s.marbleFriction, frictionStatic: 0.15, frictionAir: 0.004, density: 0.004,
       });
       piece = { kind: 'canicas', variant: Math.floor(rng.next() * 7), w: r, h: r };
@@ -123,8 +129,9 @@ export class Pile {
       const c = COINS[variant];
       const scale = this.cfg.coinScaleByVessel[this.vessel.id] ?? s.coinScale;
       const w = c.d * scale, h = Math.max(3.5, c.t * scale * 1.6);
-      const y = -this.spawnY(jit * 22, Math.hypot(w, h) / 2);
-      body = Matter.Bodies.rectangle(jit * 22, y, w, h, {
+      const sp = this.spawnY(jit * 22, Math.hypot(w, h) / 2);
+      blocked = sp.blocked;
+      body = Matter.Bodies.rectangle(jit * 22, -sp.y, w, h, {
         chamfer: { radius: Math.min(2, h / 2 - 0.5) }, restitution: 0.06, friction: s.coinFriction,
         frictionStatic: 0.7, frictionAir: 0.01, density: 0.008, angle: rng.next() * Math.PI,
       });
@@ -133,32 +140,41 @@ export class Pile {
     }
     Matter.Body.setVelocity(body, { x: jit * 0.6, y: 1.5 });
     Matter.Composite.add(this.engine.world, body);
-    this.pieces.push({ ...piece, body, x: body.position.x, y: -body.position.y, angle: -body.angle });
+    const nueva: Piece = { ...piece, body, x: body.position.x, y: -body.position.y, angle: -body.angle };
+    this.pieces.push(nueva);
+    // El montón llega a la boca del grifo: la pieza no sale limpia, taponas y pierdes.
+    // (se anota aquí y se aplica en el siguiente paso: el juego detecta el desborde al avanzar).
+    if (blocked && !this.plugged) this.plugged = nueva;
     this.calmFor = 0;
   }
 
   /**
-   * Altura (px, hacia arriba) a la que nace una pieza de medio tamaño `half` en `x`: la de serie
-   * (spawnHeight sobre el borde) o, si el montón ya asoma hasta ahí bajo el grifo, justo encima de
-   * la pieza más alta que tiene debajo (UB-10). Antes nacía dentro del montón y lo hacía saltar.
+   * Altura (px, hacia arriba) a la que nace una pieza de medio tamaño `half` en `x`: siempre la
+   * de la boca del grifo (`height` sobre el fondo, igual para todos los vasos). Si el montón quieto ya llega hasta ahí, la
+   * pieza no cabe y devuelve `blocked`: el grifo está taponado (v0.17.12; antes nacía encima del
+   * montón, es decir, por detrás o por encima de la tolva).
    */
-  private spawnY(x: number, half: number) {
-    let top = this.hPx + this.cfg.solids.spawnHeight;
+  private spawnY(x: number, half: number, height = this.cfg.solids.spawnHeight) {
+    const base = height;
+    let top = base;
+    let tapado = false;
     for (const p of this.pieces) {
-      // Solo el montón: una pieza que aún cae (al mantener) no sube la boca, o cada una
-      // nacería encima de la anterior y la columna treparía por el aire.
+      // Solo el montón: una pieza que aún cae (al mantener) no tapona.
       if (p === this.out || p.escaped || p.body.speed > SPAWN_FALLING) continue;
       const pHalf = p.kind === 'canicas' ? p.w : Math.hypot(p.w, p.h) / 2;
+      // Algo del montón asoma hasta la boca de la tolva: no sale nada.
+      if (Math.abs(p.x) < MOUTH_HALF && p.y + pHalf > this.cfg.solids.mouthHeight) tapado = true;
       if (Math.abs(p.x - x) >= half + pHalf) continue;
       top = Math.max(top, p.y + pHalf + half + SPAWN_GAP);
     }
-    return top;
+    return { y: top, blocked: tapado || top > base + 1e-6 };
   }
 
   /** Avanza dt segundos. */
   step(dt: number) {
     const ms = (dt * 1000) / SUBSTEPS;
     for (let i = 0; i < SUBSTEPS; i++) Matter.Engine.update(this.engine, ms);
+    if (this.plugged && !this.out) this.out = this.plugged;
     let calm = true;
     for (const p of this.pieces) {
       p.x = p.body.position.x;

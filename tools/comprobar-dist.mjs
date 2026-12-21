@@ -69,6 +69,13 @@ const js = todos.filter(r => r.endsWith('.js')).map(texto).join('\n');
 const versionEn = new RegExp('[`"\']' + pkg.version.replaceAll('.', '\\.') + '[`"\']');
 if (!versionEn.test(js)) falla(`el JavaScript no lleva la versión ${pkg.version} de package.json`);
 
+// 6. Novedades y versión nueva (v0.17.13): la pieza común y version.json con la versión de package.json.
+if (!existsSync(join(dist, 'avisos-version.js'))) falla('falta dist/avisos-version.js (la pieza común de novedades)');
+if (!/<script src="\.\/avisos-version\.js"><\/script>/.test(html)) falla('index.html no carga avisos-version.js');
+const vj = join(dist, 'version.json');
+if (!existsSync(vj)) falla('falta dist/version.json');
+else if (JSON.parse(texto(vj)).version !== pkg.version) falla(`version.json no dice ${pkg.version}`);
+
 if (fallos.length) {
   console.error(`✗ dist/ no está lista para publicar:\n${fallos.map(f => `  - ${f}`).join('\n')}`);
   process.exit(1);

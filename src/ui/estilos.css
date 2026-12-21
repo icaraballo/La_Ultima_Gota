@@ -420,3 +420,20 @@ h2 { font-size: 17px; font-weight: 600; color: var(--acento); margin-top: 6px; }
 .salir-botones { display: flex; gap: 12px; margin-top: 20px; }
 .salir-botones .boton { flex: 1; min-height: 52px; }
 .salir-botones .boton.principal { font-size: 18px; min-height: 52px; margin-bottom: 5px; }
+
+/* Novedades y versión nueva (v0.17.13, pieza común public/avisos-version.js): como las hojas del juego.
+   Los colores del tema (noche o día), el trazo grueso de tinta y el botón con su sombra de dibujo animado. */
+:root {
+  --av-fondo: var(--fondo); --av-texto: var(--texto); --av-acento: var(--acento); --av-acento-texto: var(--acento-texto);
+  --av-velo: rgba(0, 0, 0, .5); --av-fuente: 'Fredoka Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --av-radio: 24px; --av-radio-boton: 20px; --av-foco: var(--acento);
+  --av-bloqueo-fondo: var(--fondo); --av-bloqueo-texto: var(--texto);
+}
+.av-bocadillo, .av-banda { border: 3px solid var(--tinta); box-shadow: 0 6px 0 var(--tinta); }
+.av-pico { border-right: 3px solid var(--tinta); border-bottom: 3px solid var(--tinta); }
+.av-titulo { font-weight: 700; font-size: 21px; }
+.av-etiqueta { border: 2px solid var(--tinta); }
+.av-marca { border: 2px solid var(--tinta); width: 20px; height: 20px; }
+.av-boton { border: 3px solid var(--tinta); box-shadow: 0 5px 0 var(--tinta); font-size: 18px; font-weight: 700; margin-bottom: 5px; }
+.av-boton:active { transform: translateY(3px); box-shadow: 0 2px 0 var(--tinta); }
+.av-banda .av-boton { margin-bottom: 4px; font-size: 15px; box-shadow: 0 3px 0 var(--tinta); }

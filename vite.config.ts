@@ -47,6 +47,16 @@ function politicaDeContenido(): Plugin {
   };
 }
 
+/** version.json en la build (v0.17.13): la web lo mira al abrir y al volver, y si dice una versión más
+ * nueva que la suya avisa de que hay que recargar (pieza común public/avisos-version.js). */
+function archivoDeVersion(): Plugin {
+  return {
+    name: 'archivo-de-version',
+    apply: 'build',
+    generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ version }) }); },
+  };
+}
+
 export default defineConfig({
   // Rutas relativas: vale igual para GitHub Pages (/La_Ultima_Gota/) y para la APK de Capacitor.
   base: './',
@@ -56,7 +66,7 @@ export default defineConfig({
     // Pages lo sirva como texto y se lea en el navegador.
     license: { fileName: LICENCIAS },
   },
-  plugins: [politicaDeContenido(), licenciasQueFaltan()],
+  plugins: [politicaDeContenido(), licenciasQueFaltan(), archivoDeVersion()],
   define: { __VERSION__: JSON.stringify(version) },
   test: { environment: 'node', include: ['tests/**/*.test.ts'] },
 });

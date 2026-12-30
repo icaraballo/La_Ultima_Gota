@@ -9,11 +9,12 @@ Cada uno echa una vez por turno —una gota con un toque, un chorro manteniendo 
 soltar le toca al siguiente. Nunca se controla del todo cuánto cae, no hay números en pantalla y el vaso
 aguanta un poco por encima del borde… pero nadie sabe cuánto.
 
-> **En desarrollo.** Ya en 3D, en cartoon suave con modo noche (bar) y modo día (cocina), con
-> 3 vasos (recto, copa y botella), 3 líquidos (agua, aceite y cerveza con espuma) y el modo de
-> **canicas y monedas** con física real (Matter.js): pierde quien hace caer una fuera del vaso.
-> El tacto se afina con el modo depuración
-> ([`?debug`](https://icaraballo.github.io/La_Ultima_Gota/?debug)); `?2d` vuelve al vaso plano.
+También en [Google Play](https://play.google.com/store/apps/details?id=icaraballo.laultimagota) (de momento, solo en España).
+
+- **De 2 a 10 jugadores**, sin cuentas ni registros.
+- **8 vasos:** recto, copa, botella, pecera, tarta, chupito, esmerilado y con fuga.
+- **6 contenidos:** agua, aceite, cerveza con espuma, leche al fuego, canicas y monedas con física real.
+- **3D en cartoon suave**, con modo noche (bar) y modo día (cocina), sonido y vibración.
 
 ## Desarrollo
 
@@ -32,13 +33,14 @@ Cada push a `main` se publica solo en GitHub Pages (`.github/workflows/pages.yml
 ```
 src/
 ├─ core/      lógica pura: física del líquido, vasos, turnos. Sin DOM ni Three.js
-├─ render/    la escena 3D (Three.js), los temas noche/día y el vaso 2D provisional (?2d)
+├─ render/    la escena 3D (Three.js), los temas noche/día y el vaso 2D de reserva (?2d)
 ├─ ui/        pantallas y botones, en HTML/CSS por encima del canvas
-├─ audio/     sonido (fase 6, aún vacío)
-├─ haptics/   vibración (fase 6, aún vacío)
+├─ audio/     sonido, sintetizado con Web Audio
+├─ haptics/   vibración
 ├─ i18n/      todos los textos (castellano; inglés más adelante)
 └─ main.ts
-tools/        simulador con bots (fase 5, aún vacío) y la comprobación de la build
+app-android/  la app de Android (Capacitor), que copia la web
+tools/        simulador con bots (npm run simular) y la comprobación de la build
 tests/        Vitest
 ```
 

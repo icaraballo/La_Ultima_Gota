@@ -18,4 +18,4 @@ Necesita Java 21 y el Android SDK (plataforma 36). La clave de firma vive fuera 
 - `copiar-web.mjs`: construye la web (`npm run build` de arriba) y copia `dist/` a `www/`.
 - `construir.mjs`: copia, sincroniza y fabrica.
 - `iconos/dibujar.mjs`: dibuja los originales del icono en `assets/`; los tamaños los saca
-  `npx capacitor-assets generate --android`.
+  `npx @capacitor/assets generate --android` (ya no está instalado: npx lo baja al usarlo).

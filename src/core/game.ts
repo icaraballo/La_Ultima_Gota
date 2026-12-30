@@ -252,7 +252,9 @@ export class Game {
       this.glass.add(arrived, this.faucet.arrivedFoam);
       // Vaso con fuga: se escapa al pasar el móvil y también mientras se echa (v0.17.11), con tope por fase y hasta el agujero.
       this.leaking = false;
-      if (this.glass.vessel.leaks && (this.phase === 'turno' || this.phase === 'echando') && !this.overflowed) {
+      // En «echando» solo desde que el jugador toca: si no, el tope se gastaba mientras dudaba y al echar ya no salía nada.
+      const echando = this.phase === 'echando' && this.pressStartedAt !== null;
+      if (this.glass.vessel.leaks && (this.phase === 'turno' || echando) && !this.overflowed) {
         const { leak } = cfg;
         const floor = this.glass.vessel.heightToVolume(leak.height);
         const quiere = Math.min(leak.rate * dt, leak.maxPerTurn - this.leakedThisPass);

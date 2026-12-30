@@ -627,10 +627,15 @@ describe('vaso con fuga (v0.10.0)', () => {
     const g = new Game(['A', 'B'], { seed: 3, vessel: 'fuga' });
     g.ready();
     g.glass.add(0.47);
+    for (let i = 0; i < 180; i++) g.step(dt); // dudando no se escapa nada: el tope se guarda
+    expect(g.leaking).toBe(false);
     const v = g.glass.volume;
+    g.press();
+    g.step(dt);
+    expect(g.leaking).toBe(true); // echando: también pierde, con el tope entero
+    g.release();
     for (let i = 0; i < 120; i++) g.step(dt);
-    expect(v - g.glass.volume).toBeGreaterThan(0); // echando: también pierde
-    expect(v - g.glass.volume).toBeLessThanOrEqual(config.leak.maxPerTurn + 1e-9);
+    expect(v - g.glass.volume).toBeLessThanOrEqual(config.leak.maxPerTurn + 1e-9 + 0);
     const floor = g.glass.vessel.heightToVolume(config.leak.height);
     g.glass.leak(1, floor);
     expect(g.glass.volume).toBeCloseTo(floor, 6);

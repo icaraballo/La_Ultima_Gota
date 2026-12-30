@@ -9,8 +9,8 @@ import type { Vessel } from './vessels';
 // mismas pulsaciones dan la misma partida.
 // Unidades del motor: píxeles del prototipo (el vaso mide 250 de alto), y hacia abajo +y.
 
-export type SolidId = 'canicas' | 'monedas';
-export const SOLID_IDS: SolidId[] = ['canicas', 'monedas'];
+export type SolidId = 'canicas' | 'monedas' | 'dados';
+export const SOLID_IDS: SolidId[] = ['canicas', 'monedas', 'dados'];
 
 /** Píxeles del motor por unidad de altura relativa del vaso (1 = el borde). */
 export const SOLID_PX_PER_H = 250;
@@ -124,6 +124,17 @@ export class Pile {
         restitution: s.marbleBounce, friction: s.marbleFriction, frictionStatic: 0.15, frictionAir: 0.004, density: 0.004,
       });
       piece = { kind: 'canicas', variant: Math.floor(rng.next() * 7), w: r, h: r };
+    } else if (this.kind === 'dados') {
+      // Boceto: cubos de 24 px, con giro al azar; se apilan en torres y se asientan distinto.
+      const lado = 24;
+      const sp = this.spawnY(jit * 24, lado * 0.71);
+      blocked = sp.blocked;
+      body = Matter.Bodies.rectangle(jit * 24, -sp.y, lado, lado, {
+        chamfer: { radius: 3 }, restitution: 0.12, friction: 0.5, frictionStatic: 0.6, frictionAir: 0.008,
+        density: 0.006, angle: rng.next() * Math.PI,
+      });
+      Matter.Body.setAngularVelocity(body, rng.signed() * 0.1);
+      piece = { kind: 'dados', variant: Math.floor(rng.next() * 6), w: lado, h: lado };
     } else {
       const variant = Math.floor(rng.next() * COINS.length);
       const c = COINS[variant];

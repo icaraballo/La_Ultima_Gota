@@ -2,8 +2,8 @@
 // El nivel se calcula integrando el área, así que el mismo volumen sube distinto en cada
 // forma. El perfil servirá también para la geometría 3D (LatheGeometry, fase 3).
 
-export type VesselId = 'cilindro' | 'copa' | 'botella' | 'pecera' | 'tarta' | 'chupito' | 'fuga' | 'esmerilado';
-export const VESSEL_IDS: VesselId[] = ['cilindro', 'copa', 'botella', 'pecera', 'tarta', 'chupito', 'fuga', 'esmerilado'];
+export type VesselId = 'cilindro' | 'copa' | 'botella' | 'pecera' | 'tarta' | 'chupito' | 'fuga' | 'esmerilado' | 'barril' | 'tubo' | 'matraz';
+export const VESSEL_IDS: VesselId[] = ['cilindro', 'copa', 'botella', 'pecera', 'tarta', 'chupito', 'fuga', 'esmerilado', 'barril', 'tubo', 'matraz'];
 
 export interface Vessel {
   id: string;
@@ -94,6 +94,16 @@ const vessels: Record<VesselId, Vessel> = {
   fuga: makeVessel('fuga', () => 1, 1, true),
   // Esmerilado (v0.16.0): un recto con escarcha y manchas; las de cada ronda están en Glass.spots.
   esmerilado: makeVessel('esmerilado', () => 1, 1, false, true),
+  // Boceto: barril con panza. Sube rápido abajo, se frena en la barriga y vuelve a acelerar arriba.
+  barril: makeVessel('barril', h => 0.7 + 0.3 * Math.sin(Math.PI * h)),
+  // Boceto: tubo de ensayo, muy estrecho. Cada gota sube mucho: partidas cortísimas.
+  tubo: makeVessel('tubo', () => 0.5),
+  // Boceto: matraz, bola abajo y cuello fino. La bola tarda en llenarse y en el cuello el nivel se dispara.
+  matraz: makeVessel('matraz', h => {
+    if (h >= 0.5) return 0.28;
+    const u = (h - 0.25) / 0.25, bola = 0.95 * Math.sqrt(Math.max(0, 1 - u * u));
+    return h < 0.25 ? Math.max(0.04, bola) : Math.max(0.28, bola);
+  }),
 };
 
 export function getVessel(id: VesselId): Vessel {

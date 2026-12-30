@@ -145,6 +145,9 @@ export class Barra2D {
           ctx.beginPath();
           ctx.ellipse(0, 0, p.w * kx, p.w * ky, 0, 0, Math.PI * 2);
           ctx.fill();
+        } else if (p.kind === 'dados') {
+          ctx.fillStyle = SOLIDOS.dados[p.variant];
+          ctx.fillRect(-p.w * kx / 2, -p.h * ky / 2, p.w * kx, p.h * ky);
         } else {
           ctx.fillStyle = SOLIDOS.monedas[p.variant].cuerpo;
           ctx.fillRect(-p.w * kx / 2, -p.h * ky / 2, p.w * kx, p.h * ky);

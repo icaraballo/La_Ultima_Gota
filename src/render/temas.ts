@@ -109,6 +109,19 @@ export const LIQUIDOS: Record<LiquidId, ColoresLiquido> = {
   },
   // Leche: crema, no blanco puro (en el tema día el cristal es blanco). Burbujas de hervor.
   leche: { cuerpo: '#F3EADB', sombra: '#D8CAB2', superficie: '#FFFBF3', linea: '#FFFFFF', reflejo: '#FFFDF8', burbujas: '#CDBB9C' },
+  // Bocetos (30-12-2026): la espuma hace de montículo (miel), de cono (arena) y de ola (cubitos).
+  miel: {
+    cuerpo: '#D98E0B', sombra: '#B26E05', superficie: '#F5C451', linea: '#FFE9A8', reflejo: '#F2B93B',
+    espuma: '#EDB03A', espumaSombra: '#C9840C',
+  },
+  arena: {
+    cuerpo: '#D8B274', sombra: '#B38F52', superficie: '#EBD29B', linea: '#F7E8C3', reflejo: '#E6C88C',
+    espuma: '#E3C48A', espumaSombra: '#9C7640',
+  },
+  cubitos: {
+    cuerpo: '#7FC8EE', sombra: '#5FA9D6', superficie: '#CFEFFC', linea: '#FFFFFF', reflejo: '#B4E3F8',
+    espuma: '#F2FBFF', espumaSombra: '#BFE4F4', burbujas: '#FFFFFF',
+  },
 };
 
 /** Canicas: un color por variante (core elige el índice). Monedas: por tipo de COINS, de 1
@@ -121,8 +134,9 @@ export const SOLIDOS = {
     { cuerpo: '#B9C0C6', aro: '#D9A63C' },
     { cuerpo: '#D9A63C', aro: '#B9C0C6' },
   ] as { cuerpo: string; aro?: string }[],
+  dados: ['#F4EFE6', '#E4573D', '#2F8FD8', '#F2B632', '#39A86B', '#3A3A3A'],
   /** Puntos de los botones de la pantalla de jugadores. */
-  punto: { canicas: '#E4573D', monedas: '#D9A63C' },
+  punto: { canicas: '#E4573D', monedas: '#D9A63C', dados: '#F4EFE6' },
 };
 
 const K_TEMA = 'ultima-gota:tema';

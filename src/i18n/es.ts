@@ -9,6 +9,9 @@ const infoVasos = {
   botella: { texto: 'Cuerpo ancho y cuello estrecho. Tarda muchísimo en subir, pero en el cuello cada gota se nota y casi no aguanta abombado.', nota: 'Cuidado: el cuello.' },
   pecera: { texto: 'Panza ancha y boca estrecha. A medio llenar parece que falta muchísimo; en la boca, cada toque sube un montón.', nota: 'Cuidado: la boca.' },
   tarta: { texto: 'Tres pisos, cada uno más estrecho que el de abajo. Cada vez que cambias de piso, lo mismo sube mucho más deprisa, y el último se llena en nada.', nota: 'Cuidado: el salto de piso.' },
+  barril: { texto: 'Con panza: sube rápido abajo, se frena en la barriga y vuelve a acelerar arriba.', nota: 'El final llega antes de lo que parece.' },
+  tubo: { texto: 'Muy estrecho: cada gota sube mucho el nivel.', nota: 'Partidas cortísimas.' },
+  matraz: { texto: 'Una bola abajo y un cuello fino. La bola tarda mucho en llenarse y, cuando el líquido entra en el cuello, el nivel se dispara.', nota: 'El final llega de golpe.' },
   chupito: { texto: 'Pequeño y bajo: se llena en una vuelta, a veces ni eso.', nota: 'Para una rápida.' },
   // Esmerilado: aprobado por Iñigo el 26-10-2026 (escarcha y manchas, v0.16.0).
   esmerilado: { texto: 'Cristal esmerilado, con manchas que cambian cada ronda. El nivel se intuye, pero no se lee hasta que llega arriba.', nota: 'Fíate del oído.' },
@@ -17,12 +20,16 @@ const infoVasos = {
 const infoLiquidos = {
   agua: { texto: 'La de referencia. Corta casi en seco al soltar y se abomba un poco sobre el borde antes de rebosar.', nota: '' },
   aceite: { texto: 'Sale más despacio, pero es espeso y al soltar sigue cayendo un buen rato. Casi no se abomba: desborda en cuanto pasa del borde.', nota: 'Cuidado: suelta antes de lo que crees.' },
+  miel: { texto: 'Cae despacio y sigue cayendo un buen rato. Al llegar forma un montículo que tarda en bajar.', nota: 'Cuidado: lo que aún cae también sube el nivel.' },
+  arena: { texto: 'Los granos se amontonan en cono, con la punta por encima del resto. El cono se va desmoronando despacio.', nota: 'Cuidado: la punta manda, no el nivel.' },
+  cubitos: { texto: 'Cada cubito levanta una ola al caer. La ola baja enseguida, pero si el vaso está alto, desborda.', nota: 'Cuidado: la ola cuenta.' },
   leche: { texto: 'Sube sola durante tu turno, desde «¡Listo!» hasta que sueltas, y cada turno de la ronda un poco más deprisa porque se va calentando.', nota: 'Cuidado: dudar también llena.' },
   cerveza: { texto: 'A chorro hace mucha espuma, y la espuma también desborda. Se asienta en unos segundos, y el siguiente la ve bajar. Las gotas casi no hacen espuma.', nota: 'Cuidado: un chorro fuerte, aunque quede hueco.' },
 };
 // Canicas y monedas (v0.7.0): textos aprobados por Iñigo el 10-11-2026.
 const infoSolidos = {
   canicas: { texto: 'Se echan canicas: un toque, una; mantener, un puñado. Son de tamaños distintos, así que a veces caben más y a veces menos, y las de arriba pueden rodar y caerse.', nota: 'Pierde quien tira una fuera del vaso.' },
+  dados: { texto: 'Cubos que se apilan en torres y se apoyan unos en otros. Se asientan distinto que las canicas y las monedas.', nota: 'Pierde quien tira uno fuera del vaso.' },
   monedas: { texto: 'Las ocho monedas de euro, bien gordas. Se quedan cruzadas, dejan huecos y el montón se vuelve inestable, como una torre de bloques.', nota: 'Cuidado: un puñado puede tirar las de arriba.' },
 };
 
@@ -45,8 +52,8 @@ export const es = {
   vasoYContenido: 'Vaso y qué se echa',
   elegir: (nombre: string) => `Elegir: ${nombre}`,
   azarTexto: 'Se sortea al empezar la partida.',
-  vasos: { cilindro: 'Recto', copa: 'Copa', botella: 'Botella', pecera: 'Pecera', tarta: 'Tarta', chupito: 'Chupito', fuga: 'Con fuga', esmerilado: 'Esmerilado', aleatorio: 'Azar' },
-  liquidos: { agua: 'Agua', aceite: 'Aceite', cerveza: 'Cerveza', leche: 'Leche al fuego', canicas: 'Canicas', monedas: 'Monedas', aleatorio: 'Azar' },
+  vasos: { cilindro: 'Recto', copa: 'Copa', botella: 'Botella', pecera: 'Pecera', tarta: 'Tarta', chupito: 'Chupito', fuga: 'Con fuga', esmerilado: 'Esmerilado', barril: 'Barril', tubo: 'Tubo', matraz: 'Matraz', aleatorio: 'Azar' },
+  liquidos: { agua: 'Agua', aceite: 'Aceite', cerveza: 'Cerveza', leche: 'Leche al fuego', miel: 'Miel', arena: 'Arena', cubitos: 'Cubitos', canicas: 'Canicas', monedas: 'Monedas', dados: 'Dados', aleatorio: 'Azar' },
   vasoAzar: 'Vaso al azar',
   liquidoAzar: 'Qué se echa, al azar',
   empezarAleatorio: 'Empezar en orden aleatorio',
@@ -64,8 +71,8 @@ export const es = {
   cayendo: '…',
 
   eliminado: (nombre: string) => `${nombre} ha dejado caer la última gota`,
-  eliminadoPieza: (nombre: string, pieza: 'canicas' | 'monedas') =>
-    `${nombre} ha echado la última ${pieza === 'canicas' ? 'canica' : 'moneda'}`,
+  eliminadoPieza: (nombre: string, pieza: 'canicas' | 'monedas' | 'dados') =>
+    `${nombre} ha echado la última ${pieza === 'canicas' ? 'canica' : pieza === 'dados' ? 'pieza' : 'moneda'}`,
   quedan: (n: number) => `Quedan ${n}`,
   /** Frases con humor al eliminar (§7.1): salen al azar, sin repetir la anterior. Aprobadas por
    * Iñigo el 10-11-2026. Sin dígitos y sin comillas (app.ts las pone con «»). */

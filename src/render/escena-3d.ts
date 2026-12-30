@@ -390,6 +390,9 @@ export class Escena3D {
   private coins: THREE.InstancedMesh;
   private coinsInk: THREE.InstancedMesh;
   private coinRims: THREE.InstancedMesh;
+  /** Dados (boceto): cubos de verdad, no discos. */
+  private dice: THREE.InstancedMesh;
+  private diceInk: THREE.InstancedMesh;
   private outRing: THREE.Mesh;
   private outRingMat = basic('#e8735f');
   private color = new THREE.Color();
@@ -485,8 +488,11 @@ export class Escena3D {
     this.coinsInk = new THREE.InstancedMesh(disc, this.ink.tiny, MAX_PIECES);
     // Aro de las bimetálicas: un disco algo más fino y ancho, del color del aro.
     this.coinRims = new THREE.InstancedMesh(disc, this.pieceMat, MAX_PIECES);
-    for (const m of [this.marbles, this.coins, this.coinRims]) m.setColorAt(0, this.color.set('#fff'));
-    for (const m of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims]) {
+    const cubo = new THREE.BoxGeometry(1, 1, 1);
+    this.dice = new THREE.InstancedMesh(cubo, this.pieceMat, MAX_PIECES);
+    this.diceInk = new THREE.InstancedMesh(cubo, this.ink.tiny, MAX_PIECES);
+    for (const m of [this.marbles, this.coins, this.coinRims, this.dice]) m.setColorAt(0, this.color.set('#fff'));
+    for (const m of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims, this.dice, this.diceInk]) {
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.frustumCulled = false;
       m.count = 0;
@@ -908,7 +914,7 @@ export class Escena3D {
   /** Canicas y monedas en el corte del vaso (z = 0), y un aro en la que se ha salido. */
   private drawPile(pile: Pile | null) {
     const m = this.tmp;
-    let nm = 0, nc = 0, nr = 0;
+    let nm = 0, nc = 0, nr = 0, nd = 0;
     if (pile) {
       for (const p of pile.pieces) {
         if (nm >= MAX_PIECES || nc >= MAX_PIECES) break;
@@ -920,6 +926,17 @@ export class Escena3D {
           this.setInstance(this.marblesHi, nm, x - r * 0.35, y + r * 0.4, r * 0.75, r * 0.25);
           this.marbles.setColorAt(nm, this.color.set(SOLIDOS.canicas[p.variant % SOLIDOS.canicas.length]));
           nm++;
+        } else if (p.kind === 'dados') {
+          const l = p.w * SOLID_K;
+          m.position.set(x, y, 0);
+          m.rotation.set(0, 0, p.angle);
+          m.scale.set(l, l, l);
+          m.updateMatrix();
+          this.dice.setMatrixAt(nd, m.matrix);
+          this.diceInk.setMatrixAt(nd, m.matrix);
+          this.dice.setColorAt(nd, this.color.set(SOLIDOS.dados[p.variant]));
+          nd++;
+          m.rotation.set(0, 0, 0);
         } else {
           const w = p.w * SOLID_K, h = p.h * SOLID_K;
           const c = SOLIDOS.monedas[p.variant];
@@ -946,7 +963,8 @@ export class Escena3D {
     this.marbles.count = this.marblesInk.count = this.marblesHi.count = nm;
     this.coins.count = this.coinsInk.count = nc;
     this.coinRims.count = nr;
-    for (const mesh of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims]) {
+    this.dice.count = this.diceInk.count = nd;
+    for (const mesh of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims, this.dice, this.diceInk]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }

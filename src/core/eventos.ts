@@ -7,7 +7,7 @@ import type { Parcel } from './pour';
 
 export type Evento =
   | { tipo: 'gota'; nivel: number }
-  | { tipo: 'pieza'; pieza: 'canicas' | 'monedas'; nivel: number }
+  | { tipo: 'pieza'; pieza: 'canicas' | 'monedas' | 'dados'; nivel: number }
   | { tipo: 'desborde'; piezas: boolean }
   | { tipo: 'ganador' };
 

@@ -31,5 +31,8 @@ export const iconos = {
     chupito: svg(24, 24, '<path d="M7 11 L8 20 H16 L17 11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'),
     fuga: svg(24, 24, '<path d="M6 4 L7 20 H17 L18 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M17.6 12 Q21 13 21 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>'),
     esmerilado: svg(24, 24, '<path d="M6 4 L7 20 H17 L18 4" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9 9h2M12.5 12h2.5M9.5 15.5h2M13 17.5h1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>'),
+    barril: svg(24, 24, '<path d="M8 3 Q4 12 8 21 H16 Q20 12 16 3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'),
+    matraz: svg(24, 24, '<path d="M10 3 V9 Q4 11 4 15.5 Q4 21 12 21 Q20 21 20 15.5 Q20 11 14 9 V3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'),
+    tubo: svg(24, 24, '<path d="M9 3 V19 Q9 21 12 21 Q15 21 15 19 V3" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>'),
   } satisfies Record<VesselId, string>,
 };

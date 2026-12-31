@@ -20,7 +20,7 @@ import { iconos } from './iconos';
 import { Demo, htmlIntro } from './intro';
 import { botonOpinar, createOpinion, type DatosOpinion } from './opinion';
 import { enApp, plugin, type PluginApp } from './nativo';
-import { mantenerVertical } from './orientacion';
+import { aEjesDeJuego, mantenerVertical } from './orientacion';
 import { pedir as pedirPantalla, puedeMantener, soltar as soltarPantalla, volverAPedir } from './pantalla';
 import { MAX_NOMBRE, sanearPreparacion, TIEMPOS, type Preparacion } from './preparacion';
 
@@ -112,6 +112,10 @@ export function startApp(root: HTMLElement) {
       <footer class="controles">
         <button class="zona" id="j-zona"></button>
       </footer>
+      <div class="volver-3d">
+        <p class="pequeno">${t.ver3dAyuda}</p>
+        <button class="boton principal" id="volver-3d">${t.volverDe3d}</button>
+      </div>
       <div class="capa" id="j-capa" hidden></div>
     </section>
     <section class="pantalla intro" id="p-intro" hidden>${htmlIntro()}</section>
@@ -166,7 +170,9 @@ export function startApp(root: HTMLElement) {
     zonaUsada = usada;
     zona.classList.toggle('usada', usada);
     const piezas = game?.pile != null;
-    zona.innerHTML = usada ? `<span>${t.cayendo}</span>` : `${iconos.gota}<span>${piezas ? t.zonaPiezas : t.zonaEchar}</span>`;
+    zona.innerHTML = usada ? `<span>${t.cayendo}</span>` : `${iconos.gota}<span>${piezas ? t.zonaPiezas : t.zonaEchar}</span>${piezas ? `<small>${t.zonaMover}</small>` : ''}`;
+    canvas.classList.toggle('movible', piezas);
+    canvas.setAttribute('aria-label', piezas ? t.vasoMovible : '');
   }
 
   const botonTema = () => tema === 'noche'
@@ -503,6 +509,7 @@ export function startApp(root: HTMLElement) {
   /** true si hizo algo. */
   function atras(): boolean {
     if (!salir.hidden) { cerrarSalir(); return true; }
+    if (viendo3d) { ver3d(false); return true; }
     // Las hojas (ⓘ, Ajustes, elegir, Opinar y Privacidad) meten una entrada en el historial al abrir.
     if (history.state?.hoja) { history.back(); return true; }
     if (game && !pJuego.hidden) {
@@ -545,6 +552,43 @@ export function startApp(root: HTMLElement) {
   window.addEventListener('pagehide', soltarSiPulsa);
   window.addEventListener('blur', soltarSiPulsa);
 
+  // ── Mover el vaso y «Ver en 3D» (v0.19.0), solo con piezas y arena ──
+  let dedo: number | null = null, dx0 = 0, dy0 = 0;
+  canvas.addEventListener('pointerdown', e => {
+    if (!game?.pile || dedo !== null) return;
+    e.preventDefault();
+    dedo = e.pointerId; dx0 = e.clientX; dy0 = e.clientY;
+    canvas.setPointerCapture(e.pointerId);
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (e.pointerId !== dedo || !game?.pile) return;
+    // Con el móvil tumbado la interfaz va girada: el arrastre se lee en los ejes de la pantalla de juego.
+    const [dx, dy] = aEjesDeJuego(e.clientX - dx0, e.clientY - dy0);
+    dx0 = e.clientX; dy0 = e.clientY;
+    if (viendo3d) { if (vista instanceof Escena3D) vista.girar(dx * 0.011, dy * 0.006); return; }
+    // El vaso sigue al dedo, así que la boca del grifo va al revés. Hacia el fondo se ve encogido: va más deprisa.
+    const k = vista.pxPorPixel;
+    game.aim(game.pile.aimX - dx * k, game.pile.aimZ - dy * k * 1.6);
+  });
+  const soltarVaso = (e: PointerEvent) => { if (e.pointerId === dedo) dedo = null; };
+  canvas.addEventListener('pointerup', soltarVaso);
+  canvas.addEventListener('pointercancel', soltarVaso);
+
+  let viendo3d = false;
+  /** Se puede mirar cuando nadie echa. En el esmerilado, solo al acabar la ronda: por la boca se vería lo que tapa. */
+  const puedeVer3d = (g: Game) => vista instanceof Escena3D && !!g.pile && (g.phase === 'desborde' || (!g.glass.vessel.frosted && g.pile.drops > 0));
+  const botonVer3d = (g: Game) => puedeVer3d(g) ? `<button class="boton con-icono" id="ver-3d">${iconos.cubo}${t.ver3d}</button>` : '';
+  function ver3d(si: boolean) {
+    if (!(vista instanceof Escena3D)) return;
+    viendo3d = si;
+    dedo = null;
+    vista.verLibre(si);
+    capa.hidden = si;
+    pJuego.classList.toggle('viendo-3d', si);
+    $(si ? 'volver-3d' : 'ver-3d').focus({ preventScroll: true });
+  }
+  $('volver-3d').addEventListener('click', () => ver3d(false));
+
   // Modo depuración: solo con ?debug en la URL (sin gesto oculto: no se activa sin querer ni a escondidas).
 
   // Si la capa aparece con el dedo aún en la zona (desborde), al soltar no debe pulsar nada:
@@ -567,6 +611,7 @@ export function startApp(root: HTMLElement) {
       setZona(false);
     }
     else if (el.id === 'otra-vez') empezarRepeticion();
+    else if (el.closest('#ver-3d')) ver3d(true);
     else if (el.id === 'seguir') game.continue();
     else if (el.id === 'seguir-azar') game.continue(true);
     else if (el.id === 'revancha') start();
@@ -591,7 +636,8 @@ export function startApp(root: HTMLElement) {
         <p class="pequeno">${t.pasaElMovil}</p>
         <h1 class="grande">${punto(g.current)}${t.turnoDe(nombre(g.current))}</h1>
         <p class="combinacion">${t.combinacion(t.liquidos[g.contentId], t.vasos[g.vesselId])}</p>
-        <button class="boton principal" id="listo">${t.listo}</button>`;
+        <button class="boton principal" id="listo">${t.listo}</button>
+        ${botonVer3d(g)}`;
       capa.innerHTML = conVaso ? `<div class="tarjeta tarjeta-turno">${dentro}</div>` : dentro;
     } else if (g.phase === 'desborde') {
       const quedan = g.alive.length;
@@ -602,6 +648,7 @@ export function startApp(root: HTMLElement) {
           ${quedan > 1 ? `<p>${t.quedan(quedan)}</p>` : ''}
           <button class="boton principal" id="seguir">${quedan > 1 ? t.siguienteRonda : t.verGanador}</button>
           ${quedan > 1 ? `<button class="boton con-icono" id="seguir-azar">${iconos.dado}${t.combinacionAleatoria}</button>` : ''}
+          ${botonVer3d(g)}
           <button class="enlace-otra-vez con-icono" id="otra-vez" hidden>${iconos.repetir}${t.verOtraVez}</button>
         </div>`;
     } else if (g.phase === 'fin') {
@@ -688,7 +735,8 @@ export function startApp(root: HTMLElement) {
       acc = Math.min(acc, 5 * DT); // en un móvil lento, descartar tiempo en vez de acumular pasos
       if (game) {
         // Con «¿Dejar la partida?» a la vista el juego espera (el tiempo por turno y la leche no corren).
-        if (!salir.hidden) acc = 0;
+        // Y mientras alguien mira el vaso en 3D, también.
+        if (!salir.hidden || viendo3d) acc = 0;
         while (acc >= DT) {
           game.step(DT);
           if (game.phase === 'echando' || game.phase === 'desborde') grabadora.grabar(game);
@@ -710,7 +758,7 @@ export function startApp(root: HTMLElement) {
         sonido.actualizar(estado);
         vibracion.actualizar(estado, nowMs);
         const now = nowMs / 1000;
-        if (repeticion) {
+        if (repeticion && !viendo3d) {
           const t = now - repeDesde;
           if (t > grabadora.duracion) {
             $('j-lenta').hidden = true;

@@ -71,6 +71,9 @@ export function rondaConBots(
     if (fase() !== 'turno') throw new Error(`fase inesperada: ${fase()}`);
     avanzar(g, pase(rng)); // se pasa el móvil (la fuga actúa)
     g.ready();
+    // Los bots mueven algo el vaso, sin pensar dónde: nada en el centro justo ni pegado al borde.
+    const lado = rng.next() * 2 * Math.PI, cuanto = rng.next() * 0.6 * g.moveLimit;
+    g.aim(Math.cos(lado) * cuanto, Math.sin(lado) * cuanto);
     avanzar(g, duda(rng)); // piensa (la leche sube)
     if (fase() === 'desborde') { turnos++; break; }
     g.press();

@@ -4,9 +4,11 @@ import type { Game } from '../core/game';
 import { isSolid } from '../core/contents';
 import type { LiquidId } from '../core/liquids';
 import type { Parcel } from '../core/pour';
-import { SOLID_PX_PER_H, type Pile } from '../core/solids';
+import { HOLE_ANGLE } from '../core/solids-geo';
+import { SOLID_PX_PER_H } from '../core/solids';
 import type { Vessel } from '../core/vessels';
-import { LIQUIDOS, SOLIDOS, TEMAS, type ColoresEscena, type TemaId } from './temas';
+import { Piezas3D, type HeapView } from './piezas-3d';
+import { LIQUIDOS, TEMAS, type ColoresEscena, type TemaId } from './temas';
 
 // La escena 3D en cartoon suave (v0.5.0): colores planos en dos tonos y contorno de tinta.
 // El vaso y el líquido se tornean (LatheGeometry) con el mismo perfil r(h) que usa la lógica,
@@ -34,9 +36,10 @@ const TABLE_FRONT = 1.6;
 const TILT = THREE.MathUtils.degToRad(9);
 /** Píxeles del motor de las piezas → unidades de la escena (el vaso mide 250 px y H de alto). */
 const SOLID_K = H / SOLID_PX_PER_H;
-const MAX_PIECES = 400;
-/** Granos de arena (boceto): muchos y pequeños. */
-const MAX_GRAINS = 1600;
+/** Con piezas la cámara mira más desde arriba: hay que ver si algo cae delante o detrás. */
+const TILT_SOLIDS = 0.36;
+/** Hasta dónde se inclina «Ver en 3D» (rad). */
+const TILT_MAX = 1.05;
 
 // Retoque de arte (v0.16.0, opción A y 4A del 26-10-2026). Solo aspecto: no son de jugabilidad.
 /** Alto del culo de cristal grueso. La mesa baja lo mismo, así el vaso no se mueve. */
@@ -384,22 +387,21 @@ export class Escena3D {
   /** Con canicas o monedas, una tolva en lugar del grifo. */
   private hopper = new THREE.Group();
 
-  // Canicas y monedas: color por pieza (instanceColor) sobre un toon blanco/gris.
+  // Canicas, monedas, dados y arena: color por pieza (instanceColor) sobre un toon blanco/gris.
   private pieceMat = toon('#ffffff', '#b4b4b4', 0.3);
-  private marbles: THREE.InstancedMesh;
-  private marblesInk: THREE.InstancedMesh;
-  private marblesHi: THREE.InstancedMesh;
-  private coins: THREE.InstancedMesh;
-  private coinsInk: THREE.InstancedMesh;
-  private coinRims: THREE.InstancedMesh;
-  /** Dados (boceto): cubos de verdad, no discos. */
-  private dice: THREE.InstancedMesh;
-  /** Arena: granos de verdad, sin contorno (son diminutos). */
-  private grains: THREE.InstancedMesh;
-  private diceInk: THREE.InstancedMesh;
+  private piezas = new Piezas3D(this.pieceMat, this.ink.tiny);
+  /** Aro que marca dónde va a caer lo que eches (v0.19.0). */
+  private aimRingMat = basic('#fff', { transparent: true, opacity: 0.9, depthTest: false, side: THREE.DoubleSide });
+  private aimRing = new THREE.Mesh(new THREE.RingGeometry(0.075, 0.1, 32), this.aimRingMat);
+  /** La mesa y sus líneas: con el vaso movido, se desplazan con la cámara (el vaso no se mueve de sitio). */
+  private table: { mesh: THREE.Object3D; z: number }[] = [];
+  /** «Ver en 3D»: giro de lo de dentro e inclinación de la cámara que ha puesto el dedo, o null. */
+  private libre: { yaw: number; tilt: number } | null = null;
+  private tilt = TILT;
+  private view = { x: 0, z: 0 };
+  private camBase = { d: 10, yc: 1 };
   private outRing: THREE.Mesh;
   private outRingMat = basic('#e8735f');
-  private color = new THREE.Color();
 
   /** Esmerilado (v0.16.0): la funda de escarcha, solo la cara de delante (por la boca se ve nítido). */
   private frostMat = new THREE.ShaderMaterial({
@@ -480,29 +482,13 @@ export class Escena3D {
     this.shadow = flat(2, 2, this.shadowMat, 0, -BASE + 0.002);
     this.shadow.renderOrder = 1;
     scene.add(this.wall, top, ...lines, lip, edge, under, this.shadow);
+    this.table = [top, ...lines, lip, edge, under].map(mesh => ({ mesh, z: mesh.position.z }));
 
     this.buildFaucet();
 
-    const sphere = new THREE.SphereGeometry(1, 18, 12);
-    const disc = new THREE.CylinderGeometry(0.5, 0.5, 1, 24);
-    this.marbles = new THREE.InstancedMesh(sphere, this.pieceMat, MAX_PIECES);
-    this.marblesInk = new THREE.InstancedMesh(sphere, this.ink.tiny, MAX_PIECES);
-    this.marblesHi = new THREE.InstancedMesh(sphere, basic('#fff', { transparent: true, opacity: 0.75 }), MAX_PIECES);
-    this.coins = new THREE.InstancedMesh(disc, this.pieceMat, MAX_PIECES);
-    this.coinsInk = new THREE.InstancedMesh(disc, this.ink.tiny, MAX_PIECES);
-    // Aro de las bimetálicas: un disco algo más fino y ancho, del color del aro.
-    this.coinRims = new THREE.InstancedMesh(disc, this.pieceMat, MAX_PIECES);
-    const cubo = new THREE.BoxGeometry(1, 1, 1);
-    this.dice = new THREE.InstancedMesh(cubo, this.pieceMat, MAX_PIECES);
-    this.diceInk = new THREE.InstancedMesh(cubo, this.ink.tiny, MAX_PIECES);
-    this.grains = new THREE.InstancedMesh(cubo, this.pieceMat, MAX_GRAINS);
-    for (const m of [this.marbles, this.coins, this.coinRims, this.dice, this.grains]) m.setColorAt(0, this.color.set('#fff'));
-    for (const m of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims, this.dice, this.diceInk, this.grains]) {
-      m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      m.frustumCulled = false;
-      m.count = 0;
-      scene.add(m);
-    }
+    this.aimRing.rotation.x = -Math.PI / 2;
+    this.aimRing.renderOrder = 7;
+    scene.add(this.piezas.grupo, this.aimRing);
     this.outRing = new THREE.Mesh(new THREE.TorusGeometry(1, 0.012, 8, 40), this.outRingMat);
     this.outRing.visible = false;
     this.outRing.renderOrder = 6;
@@ -695,6 +681,7 @@ export class Escena3D {
       if (o.userData.oscuro) ((o as THREE.Mesh).material as THREE.MeshBasicMaterial).color.set(c.tinta);
     });
     this.outRingMat.color.set(TEMAS[id].ui.peligro);
+    this.aimRingMat.color.set(id === 'noche' ? c.aro : TEMAS[id].ui.acento);
     this.wallKey = '';
   }
 
@@ -712,8 +699,8 @@ export class Escena3D {
       visH = Math.max(visH, H / 0.5);
       const d = visH / 2 / halfT;
       const yc = H - (0.5 - 0.36) * visH;
-      cam.position.set(0, yc + d * Math.sin(TILT), d * Math.cos(TILT));
-      cam.lookAt(0, yc, 0);
+      this.camBase = { d, yc };
+      this.placeCamera(TILT, 0, 0);
       cam.updateProjectionMatrix();
       this.wallKey = '';
     }
@@ -722,6 +709,40 @@ export class Escena3D {
       this.wallKey = key;
       this.paintWall();
     }
+  }
+
+  /** Cámara a `tilt` de inclinación. El vaso movido se dibuja al revés: él se queda en su sitio y se
+   * mueven la cámara, la pared, la mesa y la tolva. */
+  private placeCamera(tilt: number, x: number, z: number) {
+    const { d, yc } = this.camBase, cam = this.camera;
+    // Mirando desde arriba, el centro baja hacia la mitad del vaso para que no se salga por abajo.
+    const k = Math.min(1, Math.max(0, (tilt - TILT) / (TILT_MAX - TILT)));
+    const y = yc + (1.1 - yc) * k;
+    cam.position.set(x, y + d * Math.sin(tilt), z + d * Math.cos(tilt));
+    cam.lookAt(x, y, z);
+    this.wall.position.x = x;
+    this.wall.position.z = WALL_Z + z;
+    for (const t of this.table) { t.mesh.position.x = x; t.mesh.position.z = t.z + z; }
+    this.hopper.position.x = x;
+    this.hopper.position.z = z;
+  }
+
+  /** «Ver en 3D»: con true, el dedo manda en el giro; con false, vuelve a la vista de jugar. */
+  verLibre(si: boolean) {
+    this.libre = si ? { yaw: 0.5, tilt: 0.5 } : null;
+  }
+
+  /** Gira lo de dentro (dx) e inclina la cámara (dy), en radianes. */
+  girar(dx: number, dy: number) {
+    if (!this.libre) return;
+    this.libre.yaw += dx;
+    this.libre.tilt = Math.min(TILT_MAX, Math.max(TILT, this.libre.tilt + dy));
+  }
+
+  /** Cuántos px del motor de las piezas son un px de pantalla, para arrastrar el vaso con el dedo. */
+  get pxPorPixel(): number {
+    const alto = 2 * this.camBase.d * Math.tan(THREE.MathUtils.degToRad(this.camera.fov / 2));
+    return alto / Math.max(1, this.canvas.clientHeight) / SOLID_K;
   }
 
   /** Pinta la pared a la medida de lo que se ve: ladrillo y estantes (noche) o azulejo (día). */
@@ -900,7 +921,7 @@ export class Escena3D {
     this.hole.visible = v.leaks;
     this.leakStream.visible = false;
     if (v.leaks) {
-      const fi = 0.75, h = config.leak.height;
+      const fi = HOLE_ANGLE, h = config.leak.height;
       const n = new THREE.Vector3(Math.sin(fi), 0, Math.cos(fi));
       const p = n.clone().multiplyScalar(R * v.radius(h) * GLASS + 0.004).setY(GH * h);
       this.hole.position.copy(p);
@@ -916,80 +937,21 @@ export class Escena3D {
     this.lastLiquid = this.lastFoamTop = this.lastSurfR = this.lastDome = -1;
   }
 
-  /** Canicas y monedas en el corte del vaso (z = 0), y un aro en la que se ha salido. */
-  private drawPile(pile: Pile | null) {
-    const m = this.tmp;
-    let nm = 0, nc = 0, nr = 0, nd = 0, ng = 0;
-    if (pile) {
-      for (const p of pile.pieces) {
-        if (nm >= MAX_PIECES || nc >= MAX_PIECES) break;
-        const x = p.x * SOLID_K, y = p.y * SOLID_K;
-        if (p.kind === 'canicas') {
-          const r = p.w * SOLID_K;
-          this.setInstance(this.marbles, nm, x, y, 0, r);
-          this.setInstance(this.marblesInk, nm, x, y, 0, r);
-          this.setInstance(this.marblesHi, nm, x - r * 0.35, y + r * 0.4, r * 0.75, r * 0.25);
-          this.marbles.setColorAt(nm, this.color.set(SOLIDOS.canicas[p.variant % SOLIDOS.canicas.length]));
-          nm++;
-        } else if (p.kind === 'arena') {
-          if (ng >= MAX_GRAINS) continue;
-          const l = p.w * SOLID_K * 1.7;
-          m.position.set(x, y, 0);
-          m.rotation.set(0, 0, p.angle);
-          m.scale.set(l, l, l * 1.6);
-          m.updateMatrix();
-          this.grains.setMatrixAt(ng, m.matrix);
-          this.grains.setColorAt(ng, this.color.set(SOLIDOS.arena[p.variant]));
-          ng++;
-          m.rotation.set(0, 0, 0);
-        } else if (p.kind === 'dados') {
-          const l = p.w * SOLID_K;
-          m.position.set(x, y, 0);
-          m.rotation.set(0, 0, p.angle);
-          m.scale.set(l, l, l);
-          m.updateMatrix();
-          this.dice.setMatrixAt(nd, m.matrix);
-          this.diceInk.setMatrixAt(nd, m.matrix);
-          this.dice.setColorAt(nd, this.color.set(SOLIDOS.dados[p.variant]));
-          nd++;
-          m.rotation.set(0, 0, 0);
-        } else {
-          const w = p.w * SOLID_K, h = p.h * SOLID_K;
-          const c = SOLIDOS.monedas[p.variant];
-          m.position.set(x, y, 0);
-          m.rotation.set(0, 0, p.angle);
-          m.scale.set(w, h, w);
-          m.updateMatrix();
-          this.coins.setMatrixAt(nc, m.matrix);
-          this.coinsInk.setMatrixAt(nc, m.matrix);
-          this.coins.setColorAt(nc, this.color.set(c.aro ? c.aro : c.cuerpo));
-          nc++;
-          if (c.aro) {
-            // El centro de la bimetálica asoma por delante, un poco más fino.
-            m.scale.set(w * 0.62, h * 1.06, w * 1.02);
-            m.updateMatrix();
-            this.coinRims.setMatrixAt(nr, m.matrix);
-            this.coinRims.setColorAt(nr, this.color.set(c.cuerpo));
-            nr++;
-          }
-          m.rotation.set(0, 0, 0);
-        }
-      }
-    }
-    this.marbles.count = this.marblesInk.count = this.marblesHi.count = nm;
-    this.coins.count = this.coinsInk.count = nc;
-    this.coinRims.count = nr;
-    this.dice.count = this.diceInk.count = nd;
-    this.grains.count = ng;
-    for (const mesh of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims, this.dice, this.diceInk, this.grains]) {
-      mesh.instanceMatrix.needsUpdate = true;
-      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    }
+  /** Las piezas o la arena, el aro de la que se ha salido y el que marca dónde cae. */
+  private drawPile(game: Game, now: number) {
+    const pile = game.pile;
+    this.piezas.draw(pile as HeapView | null, game.glass.vessel, now);
+    this.piezas.grupo.rotation.y = this.libre?.yaw ?? 0;
     const out = pile?.out;
-    this.outRing.visible = !!out;
+    this.outRing.visible = !!out && !this.libre;
     if (out) {
-      this.outRing.position.set(out.x * SOLID_K, out.y * SOLID_K, 0.3);
+      this.outRing.position.set(out.x * SOLID_K, out.y * SOLID_K, out.z * SOLID_K);
+      this.outRing.lookAt(this.camera.position);
       this.outRing.scale.setScalar(((out.kind === 'canicas' || out.kind === 'arena' ? out.w : out.w / 2) + 7) * SOLID_K);
+    }
+    this.aimRing.visible = !!pile && !this.libre && game.phase === 'echando' && !game.poured && !game.pressing;
+    if (pile && this.aimRing.visible) {
+      this.aimRing.position.set(pile.aimX * SOLID_K, pile.heightAt(pile.aimX, pile.aimZ) * SOLID_K + 0.02, pile.aimZ * SOLID_K);
     }
   }
 
@@ -1041,13 +1003,20 @@ export class Escena3D {
   draw(game: Game, now: number) {
     this.fit();
     const { glass, faucet } = game;
+    // La vista va con suavidad hacia donde toca: cambia de turno (el vaso vuelve al centro) sin saltos.
+    const aim = this.libre || !game.pile ? { x: 0, z: 0 } : { x: game.pile.aimX * SOLID_K, z: game.pile.aimZ * SOLID_K };
+    const tiltTo = this.libre?.tilt ?? (game.pile ? TILT_SOLIDS : TILT);
+    this.tilt += (tiltTo - this.tilt) * 0.25;
+    this.view.x += (aim.x - this.view.x) * 0.45;
+    this.view.z += (aim.z - this.view.z) * 0.45;
+    this.placeCamera(this.tilt, this.view.x, this.view.z);
     if (glass.vessel !== this.vessel) this.setVessel(glass.vessel);
     const solid = isSolid(game.contentId);
     const liquidId: LiquidId = isSolid(game.contentId) ? 'agua' : game.contentId;
     if (liquidId !== this.liquidId) this.setLiquid(liquidId);
     this.faucet.visible = !solid;
-    this.hopper.visible = solid;
-    this.drawPile(game.pile);
+    this.hopper.visible = solid && !this.libre;
+    this.drawPile(game, now);
     if (glass !== this.lastGlass) {
       this.lastGlass = glass;
       this.overflowSince = null;
@@ -1343,6 +1312,9 @@ export class Escena3D {
     }
 
     this.leakStream.visible = game.leaking;
+    // Con canicas, monedas o dados el agujero es más grande: por ahí tienen que caber.
+    const grande = game.pile && game.contentId !== 'arena' ? config.leak.sizePx / 2 * SOLID_K / 0.07 : 1;
+    this.hole.scale.setScalar(grande);
 
     // Depuración: el límite oculto de la ronda.
     this.limitRing.visible = this.showLimit;

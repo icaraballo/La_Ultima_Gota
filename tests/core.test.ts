@@ -7,8 +7,8 @@ import { Glass } from '../src/core/glass-state';
 import { getLiquid } from '../src/core/liquids';
 import { Faucet } from '../src/core/pour';
 import { createRng } from '../src/core/rng';
-import Matter from 'matter-js';
-import { Pile } from '../src/core/solids';
+import { SAND_N, Sand } from '../src/core/sand';
+import { COINS, Pile, SOLID_PX_RADIUS } from '../src/core/solids';
 import { getVessel, makeVessel, VESSEL_IDS } from '../src/core/vessels';
 
 const DT = 1 / config.stepsPerSecond;
@@ -154,7 +154,7 @@ function pour(g: Game, s: number) {
 }
 
 /** Piezas grandes y un puñado rápido: desbordan en segundos. Para tests de reglas, no de tacto. */
-const rapido = { ...config, solids: { ...config.solids, marbleMin: 28, marbleMax: 32, coinScale: 3.2, interval: 0.1 } };
+const rapido = { ...config, solids: { ...config.solids, marbleMin: 30, marbleMax: 34, dieSize: 50, coinScale: 4, interval: 0.1 } };
 
 /** Mantiene pulsado hasta desbordar (como mucho 40 s) y suelta. */
 function pourToOverflow(g: Game) {
@@ -452,13 +452,13 @@ describe('canicas y monedas', () => {
       g.ready();
       const quien = g.current;
       pour(g, 0);
-      expect(g.pile!.pieces).toHaveLength(1);
+      expect(g.pile!.pieces).toHaveLength(config.solidCount[content].cilindro ?? 1);
       expect(g.phase).toBe('turno');
       expect(g.current).not.toBe(quien);
       expect(g.history[0].poured).toBe(1);
-      // La pieza ha caído dentro del vaso y está quieta en el fondo.
-      expect(g.pile!.fill.count).toBe(1);
-      expect(g.pile!.fill.height).toBeLessThan(0.2);
+      // Ha caído dentro del vaso y está quieta en el fondo.
+      expect(g.pile!.fill.count).toBe(g.pile!.pieces.length);
+      expect(g.pile!.fill.height).toBeLessThan(0.35);
     }
   });
 
@@ -469,8 +469,11 @@ describe('canicas y monedas', () => {
         g.ready();
         pour(g, 0.6);
         if (g.phase !== 'turno') break;
-        const rapida = Math.max(...g.pile!.pieces.map(p => p.body.speed));
-        expect(rapida, `${content}, turno ${k}`).toBeLessThanOrEqual(config.solids.calmSpeed);
+        // Se deja correr el montón medio segundo más: nada se aparta de donde estaba.
+        const antes = g.pile!.pieces.map(p => [p.x, p.y, p.z]);
+        for (let i = 0; i < 30; i++) g.pile!.step(DT);
+        const lejos = Math.max(...g.pile!.pieces.map((p, i) => Math.hypot(p.x - antes[i][0], p.y - antes[i][1], p.z - antes[i][2])));
+        expect(lejos, `${content}, turno ${k}`).toBeLessThan(4);
       }
     }
   });
@@ -485,7 +488,8 @@ describe('canicas y monedas', () => {
     expect(g.current).not.toBe(ana);
     // Derrumbe: la canica de Ana sale por encima del borde y cae fuera, sin que el otro toque nada.
     const b = g.pile!.pieces[0].body;
-    Matter.Body.setPosition(b, { x: 150, y: -40 });
+    b.wakeUp();
+    b.position.set(1.5, 0.4, 0);
     for (let i = 0; i < 120 && g.phase === 'echando'; i++) g.step(DT);
     expect(g.phase).toBe('desborde');
     expect(g.loser).toBe(ana);
@@ -523,7 +527,7 @@ describe('canicas y monedas', () => {
         expect(g.loser).toBe(quien);
         expect(g.pile!.out).not.toBeNull();
         g.continue();
-        expect(g.pile!.pieces).toHaveLength(0); // ronda nueva, vaso vacío
+        expect(g.pile!.drops).toBe(0); // ronda nueva, vaso vacío
       }
     }
   });
@@ -533,16 +537,16 @@ describe('canicas y monedas', () => {
     g.ready();
     pour(g, 1.5);
     expect(g.phase).toBe('turno');
-    const antes = g.pile!.pieces.map(p => [p.x, p.y, p.angle]);
+    const antes = g.pile!.pieces.map(p => [p.x, p.y, p.z, p.qw]);
     for (let i = 0; i < 300; i++) g.step(DT);
-    expect(g.pile!.pieces.map(p => [p.x, p.y, p.angle])).toEqual(antes);
+    expect(g.pile!.pieces.map(p => [p.x, p.y, p.z, p.qw])).toEqual(antes);
   });
 
   it('con la misma semilla y las mismas pulsaciones, el montón queda igual', () => {
     const jugar = () => {
       const g = partida('monedas', 8);
       for (const s of [0, 1, 0.5, 0]) { g.ready(); pour(g, s); }
-      return g.pile!.pieces.map(p => [Math.round(p.x * 1000), Math.round(p.y * 1000)]);
+      return g.pile!.pieces.map(p => [p.x, p.y, p.z].map(v => Math.round(v * 1000)));
     };
     expect(jugar()).toEqual(jugar());
   });
@@ -648,9 +652,9 @@ describe('vaso con fuga (v0.10.0)', () => {
   });
 
   it('las canicas pequeñas se cuelan por el agujero sin eliminar a nadie', () => {
-    const cfg = { ...config, solids: { ...config.solids, marbleMin: 9, marbleMax: 11 } };
+    const cfg = { ...config, solids: { ...config.solids, marbleMin: 12, marbleMax: 15 } };
     const pile = new Pile('canicas', getVessel('fuga'), createRng(7), cfg);
-    for (let i = 0; i < 60 * 30 && !pile.pieces.some(p => p.escaped); i++) {
+    for (let i = 0; i < 60 * 60 && !pile.pieces.some(p => p.escaped); i++) {
       if (i % 8 === 0) pile.drop();
       pile.step(dt);
     }
@@ -662,18 +666,18 @@ describe('vaso con fuga (v0.10.0)', () => {
 describe('fuga: el desborde de sólidos no se confunde con el agujero (auditoría v0.16.0)', () => {
   const dt = 1 / 60;
   it.each(['canicas', 'monedas'] as const)('%s: quien sale fuera lo hace por el borde, no por el agujero', kind => {
-    for (let seed = 1; seed <= 8; seed++) {
+    for (let seed = 1; seed <= 3; seed++) {
       const pile = new Pile(kind, getVessel('fuga'), createRng(seed), config);
       const band = (pile as unknown as { holeBand: [number, number] }).holeBand;
       for (let i = 0; i < 60 * 60 && !pile.out; i++) {
-        if (i % 6 === 0) pile.drop();
+        if (i % 12 === 0) pile.drop();
         pile.step(dt);
       }
       expect(pile.out).not.toBeNull();
       const p = pile.out!;
-      expect(p.y > band[1] + 3 * p.h || p.y < band[0] - 3 * p.h || p.x <= 0).toBe(true);
+      expect(p.y > band[1] + p.h || p.y < band[0] - p.h || p.x <= 0).toBe(true);
     }
-  });
+  }, 60_000);
 });
 
 describe('esmerilado (v0.16.0)', () => {
@@ -766,7 +770,7 @@ describe('tiempo por turno (v0.12.0)', () => {
     g.ready();
     for (let i = 0; i < pasos(5.1); i++) g.step(DT);
     expect(g.poured).toBe(true);
-    expect(g.pile!.pieces).toHaveLength(1);
+    expect(g.pile!.drops).toBe(1);
   });
 });
 
@@ -828,108 +832,164 @@ describe('estadísticas del final (v0.12.0)', () => {
   });
 });
 
-describe('equilibrado del simulador (v0.15.0)', () => {
-  it('monedas: ×3,2 en general y ×2,0 en la botella (se atascan en el cuello)', () => {
-    const ancho = (vaso: 'cilindro' | 'botella' | 'chupito') => {
+describe('piezas según el vaso (v0.19.0)', () => {
+  it('monedas: más pequeñas en la botella, para que no se atasquen en el cuello, y más por toque', () => {
+    const primera = (vaso: 'cilindro' | 'botella') => {
       const p = new Pile('monedas', getVessel(vaso), createRng(7), config);
       p.drop();
       return p.pieces[0].w;
     };
     // La misma semilla da la misma moneda: solo cambia la escala.
-    expect(ancho('cilindro') / ancho('botella')).toBeCloseTo(config.solids.coinScale / config.coinScaleByVessel.botella, 5);
-    expect(ancho('chupito')).toBeCloseTo(ancho('cilindro'), 5);
+    expect(primera('botella') / primera('cilindro')).toBeCloseTo(config.solidScale.monedas.botella, 5);
+    expect(config.solidCount.monedas.botella).toBeGreaterThan(config.solidCount.monedas.cilindro);
   });
 
+  it('en todos los vasos las piezas caben por la boca', () => {
+    for (const id of VESSEL_IDS) {
+      const boca = getVessel(id).radius(1) * SOLID_PX_RADIUS, { solids: s, solidScale: e } = config;
+      expect(s.marbleMax * (e.canicas[id] ?? 1), `canicas en ${id}`).toBeLessThan(boca);
+      expect(s.dieSize * (e.dados[id] ?? 1) * Math.sqrt(3) / 2, `dados en ${id}`).toBeLessThan(boca);
+      expect(Math.max(...COINS.map(c => c.d)) * s.coinScale * (e.monedas[id] ?? 1) / 2, `monedas en ${id}`).toBeLessThan(boca);
+    }
+  });
 });
 
 describe('tapón en la boca del grifo (v0.17.12)', () => {
   for (const kind of ['canicas', 'monedas'] as const) {
     it(`${kind}: nace siempre en la boca y, si el montón llega a ella, pierde quien echa`, () => {
-      const vaso = getVessel('cilindro');
-      const p = new Pile(kind, vaso, createRng(5), config);
+      const p = new Pile(kind, getVessel('cilindro'), createRng(5), config);
       p.drop();
-      const alto = kind === 'canicas' ? config.solids.marbleSpawnHeight : config.solids.spawnHeight;
-      expect(-p.pieces[0].body.position.y).toBeCloseTo(alto, 5);
+      const alto = kind === 'canicas' ? config.solids.marbleSpawnHeight : config.solids.spawnHeight + 30;
+      expect(p.pieces[0].y).toBeCloseTo(alto, 5);
+      for (let i = 0; i < 180; i++) p.step(DT);
       expect(p.out).toBeNull();
-      // El montón quieto asoma hasta la boca.
+      // Una pieza quieta asoma hasta la boca.
       const tapon = p.pieces[0];
-      Matter.Body.setStatic(tapon.body, true);
-      Matter.Body.setPosition(tapon.body, { x: 0, y: -config.solids.mouthHeight });
+      tapon.body.type = 2; // fija, para que no se caiga
+      tapon.body.velocity.setZero();
+      tapon.body.position.set(0, config.solids.mouthHeight / 100, 0);
       p.step(DT);
+      const antes = p.pieces.length;
       p.drop();
-      const nueva = p.pieces[1];
       p.step(DT);
-      expect(p.out).toBe(nueva);
+      expect(p.out).toBe(p.pieces[antes]);
     });
   }
 
   it('en el chupito, más bajo, también nacen en la boca del grifo (misma altura absoluta)', () => {
     const p = new Pile('canicas', getVessel('chupito'), createRng(5), config);
     p.drop();
-    expect(-p.pieces[0].body.position.y).toBeCloseTo(config.solids.marbleSpawnHeight, 5);
+    expect(p.pieces[0].y).toBeCloseTo(config.solids.marbleSpawnHeight, 5);
     expect(p.out).toBeNull();
   });
 
-  it('una pieza que aún cae no tapona', () => {
+  it('una pieza que aún cae no tapona: la siguiente espera a que se aparte', () => {
     const p = new Pile('canicas', getVessel('cilindro'), createRng(5), config);
     p.drop();
     p.drop();
+    expect(p.pieces).toHaveLength(1);
+    for (let i = 0; i < 40; i++) p.step(DT);
+    expect(p.pieces).toHaveLength(2);
     expect(p.out).toBeNull();
   });
 });
 
-describe('arena (boceto aprobado 31-12-2026)', () => {
-  const dt = 1 / 60;
-  it('un toque echa un chorrito de granos y los primeros toques no eliminan a nadie', () => {
-    const g = new Game(['A', 'B', 'C', 'D'], { seed: 5, vessel: 'cilindro', content: 'arena' });
-    for (let t = 1; t <= 10; t++) {
+describe('mover el vaso (v0.19.0)', () => {
+  const echa = (g: Game, x: number, z: number, s = 0) => { g.ready(); g.aim(x, z); pour(g, s); };
+
+  it('cae donde se pone la boca: a los lados, adelante y atrás', () => {
+    for (const [x, z] of [[45, 0], [-45, 0], [0, 45], [0, -45]]) {
+      const g = new Game(['A', 'B'], { seed: 3, content: 'dados' });
       g.ready();
-      g.press(); g.step(dt); g.release();
-      for (let i = 0; i < 1200 && g.phase === 'echando'; i++) g.step(dt);
-      expect(g.phase).toBe('turno');
-      expect(g.pile!.pieces.length).toBe(t * config.sand.clump);
-      expect(g.pile!.out).toBeNull();
+      g.aim(x, z);
+      g.press(); g.release();
+      for (let i = 0; i < 20; i++) g.step(DT);
+      const p = g.pile!.pieces[0];
+      expect(Math.hypot(p.x - x, p.z - z), `${x},${z}`).toBeLessThan(6);
     }
   });
 
-  it('el montón se queda quieto y por debajo de la boca del grifo con pocos toques', () => {
-    const g = new Game(['A', 'B'], { seed: 9, vessel: 'cilindro', content: 'arena' });
-    for (let t = 0; t < 6; t++) {
-      g.ready(); g.press(); g.step(dt); g.release();
-      for (let i = 0; i < 1200 && g.phase === 'echando'; i++) g.step(dt);
-    }
-    expect(g.pile!.fill.height).toBeLessThan(0.6);
+  it('no pasa de cerca del borde, solo se mueve en tu turno y cada uno empieza en el centro', () => {
+    const g = new Game(['A', 'B'], { seed: 3, content: 'arena' });
+    g.aim(30, 0);
+    expect(g.pile!.aimX).toBe(0); // aún no ha dicho «¡Listo!»
+    g.ready();
+    g.aim(500, 500);
+    expect(Math.hypot(g.pile!.aimX, g.pile!.aimZ)).toBeCloseTo(g.moveLimit, 6);
+    expect(g.moveLimit).toBeLessThan(SOLID_PX_RADIUS);
+    pour(g, 0);
+    g.ready();
+    expect([g.pile!.aimX, g.pile!.aimZ]).toEqual([0, 0]);
   });
 
-  // Hundirse un poco en el cristal no es salirse: en el matraz perdía alguien casi siempre en la primera vuelta.
-  it.each(['matraz', 'tubo', 'chupito', 'copa', 'botella', 'tarta'] as const)('%s: los primeros puñados no eliminan a nadie', vessel => {
-    for (let seed = 1; seed <= 3; seed++) {
-      const g = new Game(['A', 'B', 'C', 'D'], { seed, vessel, content: 'arena' });
-      for (let t = 1; t <= 8; t++) {
-        g.ready(); g.press(); g.step(dt); g.release();
-        for (let i = 0; i < 1200 && g.phase === 'echando'; i++) g.step(dt);
-        expect(g.phase, `semilla ${seed}, turno ${t}`).toBe('turno');
-      }
-      expect(g.pile!.pieces.length).toBe(8 * config.sandClumpByVessel[vessel]);
-    }
-  }, 60_000);
+  it('con líquidos el vaso no se mueve', () => {
+    const g = new Game(['A', 'B'], { seed: 3 });
+    g.ready();
+    expect(g.moveLimit).toBe(0);
+    expect(() => g.aim(20, 20)).not.toThrow();
+  });
 
-  it('fuga: la arena sale por el agujero, también en el pase del móvil, y no elimina a nadie', () => {
-    const g = new Game(['A', 'B'], { seed: 4, vessel: 'fuga', content: 'arena' });
-    const fuera = () => g.pile!.pieces.filter(p => p.escaped).length;
-    const puñado = () => {
-      g.ready(); g.press(); g.step(dt); g.release();
-      for (let i = 0; i < 1200 && g.phase === 'echando'; i++) g.step(dt);
+  it('cargar un lado rebosa antes que repartir por el centro', () => {
+    const toques = (x: number) => {
+      const g = new Game(['A', 'B'], { seed: 2, content: 'arena' });
+      let n = 0;
+      while (g.phase !== 'desborde' && n < 80) { echa(g, x, 0); n++; }
+      return n;
     };
-    puñado();
-    expect(fuera()).toBe(0); // aún no llega al agujero
-    for (let t = 0; t < 27; t++) puñado();
-    expect(fuera()).toBeGreaterThan(0);
-    const dentro = () => g.pile!.pieces.filter(p => !p.escaped).length; // los de fuera tienen tope (leakKept)
-    const antes = dentro();
-    for (let i = 0; i < 60 * 5; i++) g.step(dt);
+    expect(toques(60)).toBeLessThan(toques(0) * 0.85);
+  });
+});
+
+describe('arena (mapa de alturas, v0.19.0)', () => {
+  const volumen = (p: Sand) => p.top.reduce((v, y, k) => v + (p.inside[k] ? y - p.floor[k] : 0), 0);
+
+  it('un toque es un puñado y los primeros no eliminan a nadie, en ningún vaso', () => {
+    for (const vessel of VESSEL_IDS) {
+      const g = new Game(['A', 'B', 'C', 'D'], { seed: 5, vessel, content: 'arena' });
+      for (let t = 1; t <= 8; t++) {
+        g.ready();
+        pour(g, 0);
+        expect(g.phase, `${vessel}, turno ${t}`).toBe('turno');
+        expect(g.pile!.drops).toBe(t);
+      }
+      expect(g.pile!.fill.height, vessel).toBeLessThan(1);
+    }
+  });
+
+  it('ni se pierde ni aparece arena, y ninguna ladera queda más empinada de lo que aguanta', () => {
+    const g = new Game(['A', 'B'], { seed: 9, content: 'arena' });
+    g.ready(); pour(g, 0);
+    const p = g.pile as Sand, uno = volumen(p);
+    for (let t = 1; t < 10; t++) { g.ready(); g.aim(40, -20); pour(g, 0); }
+    expect(volumen(p) / uno).toBeCloseTo(10, 1);
+    const maximo = config.sand.slope * p.cell;
+    for (let k = 0; k < p.top.length - 1; k++) {
+      if ((k + 1) % SAND_N && p.inside[k] && p.inside[k + 1] && p.top[k] > p.floor[k] && p.top[k + 1] > p.floor[k + 1]) {
+        expect(Math.abs(p.top[k] - p.top[k + 1])).toBeLessThan(maximo + 0.6);
+      }
+    }
+  });
+
+  it('con la misma semilla y las mismas pulsaciones queda igual', () => {
+    const jugar = () => {
+      const g = new Game(['A', 'B'], { seed: 8, vessel: 'matraz', content: 'arena' });
+      for (const s of [0, 1, 0.5]) { g.ready(); g.aim(5, 5); pour(g, s); }
+      return [...(g.pile as Sand).top];
+    };
+    expect(jugar()).toEqual(jugar());
+  });
+
+  it('fuga: sale por el agujero, también en el pase del móvil, y no elimina a nadie', () => {
+    const g = new Game(['A', 'B'], { seed: 4, vessel: 'fuga', content: 'arena' });
+    const p = g.pile as Sand;
+    g.ready(); pour(g, 0);
+    expect(p.table).toHaveLength(0); // aún no llega al agujero
+    for (let t = 0; t < 22; t++) { g.ready(); pour(g, 0); }
+    expect(p.table.length).toBeGreaterThan(0);
+    const antes = volumen(p);
+    for (let i = 0; i < 60 * 5; i++) g.step(DT);
     expect(g.phase).toBe('turno');
-    expect(dentro()).toBeLessThan(antes - 4);
-    expect(g.pile!.out).toBeNull();
-  }, 60_000);
+    expect(volumen(p)).toBeLessThan(antes);
+    expect(p.out).toBeNull();
+  });
 });

@@ -9,6 +9,12 @@ function angulo(): number {
   return ((a % 360) + 360) % 360;
 }
 
+/** Un arrastre en la pantalla, leído en los ejes del juego (que puede ir contrarrotado). */
+export function aEjesDeJuego(dx: number, dy: number): [number, number] {
+  const giro = document.documentElement.dataset.giro;
+  return giro === '90' ? [-dy, dx] : giro === '270' ? [dy, -dx] : [dx, dy];
+}
+
 export function mantenerVertical() {
   const tactil = matchMedia('(pointer: coarse)');
   const aplicar = () => {

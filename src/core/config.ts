@@ -56,53 +56,51 @@ export const config = {
    * riseGrow: cuánto más rápido en cada turno de la ronda (0,15 = +15 % por turno).
    */
   /**
-   * Canicas y monedas (UG-DESIGN §7.4), valores de serie del prototipo. Tamaños en píxeles del
-   * motor (el vaso mide 250 de alto y 155 de ancho). interval (s): una pieza cada tanto al
-   * mantener. spawnHeight: altura absoluta (sobre el fondo del vaso) donde nacen las monedas. El turno acaba cuando nada se
-   * mueve más rápido que calmSpeed durante calmTime (s), o a los maxSettle s de soltar.
-   * calmSpeed 0.05 y calmTime 0.6 (eran 0.15 y 0.3, 02-12-2026): con los de antes el montón se daba
-   * por quieto mientras una pieza aún se deslizaba, y se caía ya en el turno del siguiente.
-   * coinScale 2.4 (era 1.6, decidido el 20-10-2026): con 1.6 una ronda de monedas en el recto
-   * pedía ~260 piezas y ~55 turnos. Con 2.4, ~90 en el recto, ~57 en la copa y 12–22 en la
-   * botella (las grandes se atascan en el cuello), y el paso de física cuesta un tercio.
-   * coinScale 3.2 (v0.15.0, simulador de bots del 23-10-2026): con 2.4 las monedas daban 7–10
-   * vueltas en los vasos anchos (bot aleatorio, 4 jugadores); con 3.2, 3–5.
+   * Canicas, monedas y dados, en 3D desde la v0.19.0 (UG-DESIGN §7.4). Tamaños en píxeles del motor (el
+   * vaso recto mide 250 de alto y 155 de ancho). interval (s): una tanda cada tanto al mantener. El turno
+   * acaba cuando nada se mueve más rápido que calmSpeed (px/s) durante calmTime (s), o a los maxSettle s.
+   * En 3D caben muchas más piezas que en el corte plano de antes: por eso son más grandes, y en los
+   * vasos de cuello estrecho, donde no pueden crecer, cada toque echa varias (`solidCount`).
    */
   solids: {
-    marbleMin: 12, marbleMax: 19, marbleBounce: 0.3, marbleFriction: 0.04,
-    coinScale: 3.2, coinFriction: 0.45, wallFriction: 0.25,
-    interval: 0.22, spawnHeight: 300,
-    /** Las canicas nacen dentro de la tolva y salen por la boca. Las tres alturas son absolutas (px
-     * del motor sobre el fondo del vaso): el grifo está siempre a la misma altura, sea cual sea el
-     * vaso (el chupito, más bajo, tiene la boca mucho más arriba que su borde). */
+    marbleMin: 20, marbleMax: 29, marbleBounce: 0.25, marbleFriction: 0.1,
+    dieSize: 42, dieFriction: 0.35,
+    coinScale: 3.2, coinFriction: 0.3,
+    /** Vueltas del motor por paso: más, montones más firmes y más caros. */
+    iterations: 12,
+    interval: 0.3, spawnHeight: 306,
+    /** Las canicas nacen dentro de la tolva y salen por la boca. Alturas absolutas (px sobre el fondo del
+     * vaso): el grifo está siempre a la misma altura, sea cual sea el vaso. */
     marbleSpawnHeight: 345,
     /** Altura de la boca de la tolva (250 del vaso recto + 56): si el montón llega ahí, taponas y pierdes. */
     mouthHeight: 306,
-    calmSpeed: 0.05, calmTime: 0.6, maxSettle: 10,
+    calmSpeed: 8, calmTime: 0.4, maxSettle: 8,
   },
-
-  /** Arena (boceto 31-12-2026): granos de polígono, mucho roce y nada de rebote, para que hagan cono y se
-   * apelmacen. Cada toque (o cada `solids.interval` mantenido) echa un chorrito de `clump` granos en columna. */
-  sand: { grainMin: 3, grainMax: 4.6, clump: 30, stagger: 5.5, friction: 0.9, frictionStatic: 1.2, frictionAir: 0.012,
-    /** Vaso con fuga: granos por segundo que salen por el agujero, siempre (como el líquido), mientras haya arena a esa altura. */
-    leakRate: 1,
-    /** Los granos escapados que se quedan en la mesa como mucho: al pasar, desaparece el más antiguo. */
-    leakKept: 60,
-  },
-
-  /** Granos por puñado en los vasos que no usan `sand.clump`: en los pequeños, 30 llenan demasiado deprisa.
-   * En el de fuga, 36 para compensar lo que se escapa. Simulado el 31-12-2026: aleatorio, de 3,0 a 3,7 vueltas. */
-  sandClumpByVessel: { chupito: 10, tubo: 15, matraz: 15, copa: 20, botella: 24, tarta: 26, fuga: 36 } as Record<string, number>,
+  /** Tamaño de las piezas en cada vaso (×) y piezas por toque; lo que no está, 1. */
+  solidScale: {
+    canicas: { copa: 0.85, botella: 0.68, pecera: 0.95, tarta: 0.95, chupito: 0.6, fuga: 0.72, barril: 0.95, tubo: 0.75, matraz: 0.6 },
+    monedas: { copa: 0.85, botella: 0.5, pecera: 0.8, tarta: 0.85, chupito: 0.65, barril: 0.95, tubo: 0.7, matraz: 0.42 },
+    dados: { copa: 0.85, botella: 0.56, pecera: 0.85, tarta: 0.85, chupito: 0.6, barril: 0.95, tubo: 0.7, matraz: 0.46 },
+  } as Record<'canicas' | 'monedas' | 'dados', Record<string, number>>,
+  solidCount: {
+    canicas: { botella: 2, matraz: 2, fuga: 3 },
+    monedas: { cilindro: 2, copa: 2, botella: 3, pecera: 2, tarta: 2, fuga: 2, esmerilado: 2, barril: 2, tubo: 2, matraz: 3 },
+    dados: { botella: 3, matraz: 3 },
+  } as Record<'canicas' | 'monedas' | 'dados', Record<string, number>>,
 
   /**
-   * Tamaño de las monedas en los vasos que no usan `solids.coinScale` (v0.15.0). La botella va al
-   * revés que los demás: las monedas grandes se atascan en el cuello y la ronda se acaba enseguida
-   * (×2.4: 1,6 vueltas; ×3.2: 0,7 y el 30 % lo pierde el primero; ×2.0: 5,0). Es muy sensible.
-   * v0.17.12: con el tapón en la boca del grifo (el montón que la toca pierde) las monedas dan
-   * rondas más cortas en los vasos que amontonan por encima del borde; se achican en copa (2.4),
-   * pecera y tarta (2.8) y botella (1.8). Simulador del 20-12-2026, 16 rondas (ver la nota de la versión).
+   * Mover el vaso (v0.19.0), solo con piezas y arena: la boca del grifo se queda a `margin` px del borde
+   * como poco, para que lo que cae entre.
    */
-  coinScaleByVessel: { botella: 1.8, copa: 2.4, pecera: 2.8, tarta: 2.8 } as Record<string, number>,
+  move: { margin: 14 },
+
+  /**
+   * Arena (v0.19.0, mapa de alturas). clump: lo que echa un toque, en fracción de lo que cabe en el vaso
+   * (así dura parecido en todos). grains: granos de cada puñado, solo a la vista. stagger: separación (px)
+   * entre granos al caer. slope: ladera que aguanta (0,67 ≈ 34°). leakRate: granos por segundo que salen
+   * por el agujero del vaso con fuga. tableKept: granos que se quedan en la mesa como mucho.
+   */
+  sand: { clump: 0.028, grains: 40, stagger: 2.4, slope: 0.67, leakRate: 1.1, tableKept: 260 },
 
   /**
    * Multiplicador de `rise` de la leche en los vasos que no suben al ritmo de serie (v0.17.0,
@@ -118,7 +116,7 @@ export const config = {
    * hueco en la pared (px del motor): caben las canicas pequeñas y alguna moneda; las que salen por ahí
    * no eliminan.
    */
-  leak: { height: 0.45, rate: 0.002, sizePx: 30 },
+  leak: { height: 0.45, rate: 0.002, sizePx: 44 },
 
   /**
    * Esmerilado (v0.16.0, decisión de Iñigo del 26-10-2026; sustituye al desvío de la v0.11.0):

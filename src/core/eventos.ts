@@ -46,8 +46,8 @@ export class Observador {
     this.gotas = ahora;
 
     if (g.pile) {
-      // Con arena un toque son varios granos: un solo sonido por tanda.
-      const n = g.pile.kind === 'arena' ? g.pile.drops : g.pile.pieces.length;
+      // Un toque pueden ser varias piezas o muchos granos: un solo sonido por tanda.
+      const n = g.pile.drops;
       for (let i = this.piezas; i < n; i++) ev.push({ tipo: 'pieza', pieza: g.pile.kind, nivel });
       this.piezas = n;
     }

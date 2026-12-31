@@ -4,7 +4,7 @@ import { Glass } from './glass-state';
 import { getLiquid } from './liquids';
 import { Faucet } from './pour';
 import { createRng, type Rng } from './rng';
-import { Pile } from './solids';
+import { createHeap, SOLID_PX_RADIUS, type Heap } from './solids';
 import { getVessel, VESSEL_IDS, type VesselId } from './vessels';
 
 // La partida: jugadores, turnos, rondas y eliminación. Recibe pulsaciones (press/release) y
@@ -76,7 +76,7 @@ export class Game {
   glass!: Glass;
   faucet!: Faucet;
   /** Las piezas, si se juega con canicas o monedas (si no, null). */
-  pile: Pile | null = null;
+  pile: Heap | null = null;
   /** Lo que se juega en esta ronda (ya resuelto si era aleatorio). */
   vesselId!: VesselId;
   contentId!: ContentId;
@@ -162,6 +162,7 @@ export class Game {
   ready() {
     if (this.phase !== 'turno') return;
     this.phase = 'echando';
+    this.aim(0, 0); // cada uno empieza con el vaso en el centro
     this.leaking = false;
     this.pouredThisTurn = 0;
     this.pressedAt = null;
@@ -170,6 +171,19 @@ export class Game {
     this.quietSince = null;
     this.timedOut = false;
     this.turnStartedAt = this.time;
+  }
+
+  /** Hasta dónde llega el grifo desde el eje del vaso (px); 0 con líquidos: no se mueve. */
+  get moveLimit(): number {
+    return this.pile ? Math.max(0, this.glass.vessel.radius(1) * SOLID_PX_RADIUS - this.cfg.move.margin) : 0;
+  }
+
+  /** Mueve el vaso bajo el grifo: deja la boca en (x, z), en px desde el eje. Solo en tu turno. */
+  aim(x: number, z: number) {
+    if (this.phase !== 'echando' || !this.pile) return;
+    const d = Math.hypot(x, z), f = d > this.moveLimit ? this.moveLimit / d : 1;
+    this.pile.aimX = x * f;
+    this.pile.aimZ = z * f;
   }
 
   press() {
@@ -321,7 +335,7 @@ export class Game {
     const vessel = getVessel(this.vesselId);
     this.glass = new Glass(vessel, liquid, this.rng, this.cfg);
     this.faucet = new Faucet(liquid, this.rng, this.cfg);
-    this.pile = isSolid(id) ? new Pile(id, vessel, this.rng, this.cfg) : null;
+    this.pile = isSolid(id) ? createHeap(id, vessel, this.rng, this.cfg) : null;
     this.phase = 'turno';
   }
 

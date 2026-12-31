@@ -26,10 +26,10 @@ const infoLiquidos = {
 };
 // Canicas y monedas (v0.7.0): textos aprobados por Iñigo el 10-11-2026.
 const infoSolidos = {
-  canicas: { texto: 'Se echan canicas: un toque, una; mantener, un puñado. Son de tamaños distintos, así que a veces caben más y a veces menos, y las de arriba pueden rodar y caerse.', nota: 'Pierde quien tira una fuera del vaso.' },
-  arena: { texto: 'Granos de arena que caen en chorrito y se amontonan en cono, con la punta por encima del resto. Se apelmazan y de vez en cuando resbala un alud por la ladera.', nota: 'Cuidado: la punta manda, no el nivel.' },
-  dados: { texto: 'Cubos que se apilan en torres y se apoyan unos en otros. Se asientan distinto que las canicas y las monedas.', nota: 'Pierde quien tira uno fuera del vaso.' },
-  monedas: { texto: 'Las ocho monedas de euro, bien gordas. Se quedan cruzadas, dejan huecos y el montón se vuelve inestable, como una torre de bloques.', nota: 'Cuidado: un puñado puede tirar las de arriba.' },
+  canicas: { texto: 'Se echan canicas: un toque, una (dos en los vasos de cuello estrecho); mantener, un puñado. Mueve el vaso para elegir dónde caen. Son de tamaños distintos, así que a veces caben más y a veces menos, y las de arriba pueden rodar y caerse.', nota: 'Pierde quien tira una fuera del vaso.' },
+  arena: { texto: 'Cae en chorrito y se amontona en cono, con la punta por encima del resto. Mueve el vaso para repartirla: si cargas un lado, rebosa antes por ahí.', nota: 'Cuidado: basta con que rebose por un sitio.' },
+  dados: { texto: 'Cubos que se apilan y se apoyan unos en otros. Ruedan menos que las canicas: donde los dejas caer, casi se quedan. Mueve el vaso para elegir el sitio.', nota: 'Pierde quien tira uno fuera del vaso.' },
+  monedas: { texto: 'Las ocho monedas de euro, bien gordas, de dos en dos o de tres en tres según el vaso. Mueve el vaso para elegir dónde caen. Se quedan cruzadas, dejan huecos y el montón se vuelve inestable, como una torre de bloques.', nota: 'Cuidado: un puñado puede tirar las de arriba.' },
 };
 
 export const es = {
@@ -66,7 +66,12 @@ export const es = {
   listo: '¡Listo!',
   despues: (nombre: string) => `Después: ${nombre}`,
   zonaEchar: 'Toca: gota · Mantén: chorro',
-  zonaPiezas: 'Toca: una · Mantén: un puñado',
+  zonaPiezas: 'Toca: echa · Mantén: sigue echando',
+  zonaMover: 'Arrastra el vaso para elegir dónde cae',
+  ver3d: 'Ver en 3D',
+  volverDe3d: 'Volver',
+  ver3dAyuda: 'Arrastra para girar o mirar desde arriba',
+  vasoMovible: 'El vaso. Arrástralo para elegir dónde cae',
   cayendo: '…',
 
   eliminado: (nombre: string) => `${nombre} ha dejado caer la última gota`,

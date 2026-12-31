@@ -87,11 +87,12 @@ const PARAMS: { grupo: string; params: Param[] }[] = [
     ],
   })),
   { grupo: 'Canicas y monedas', params: [
-    solido('marbleMin', 'Canica más pequeña (px)', 6, 30, 1),
-    solido('marbleMax', 'Canica más grande (px)', 6, 34, 1),
+    solido('marbleMin', 'Canica más pequeña (px)', 10, 40, 1),
+    solido('marbleMax', 'Canica más grande (px)', 10, 45, 1),
+    solido('dieSize', 'Lado de los dados (px)', 20, 60, 1),
     solido('coinScale', 'Tamaño de monedas (×)', 1, 4, 0.1),
-    { label: 'Monedas en la botella (×)', min: 1, max: 4, step: 0.1,
-      get: () => config.coinScaleByVessel.botella, set: v => { config.coinScaleByVessel.botella = v; } },
+    { label: 'Monedas en la botella (×)', min: 0.3, max: 1.2, step: 0.01,
+      get: () => config.solidScale.monedas.botella, set: v => { config.solidScale.monedas.botella = v; } },
     solido('interval', 'Una pieza cada (s) al mantener', 0.08, 0.6, 0.01),
   ] },
   { grupo: 'Leche en la botella', params: [
@@ -101,7 +102,7 @@ const PARAMS: { grupo: string; params: Param[] }[] = [
   { grupo: 'Vaso con fuga', params: [
     fuga('height', 'Altura del agujero', 0.1, 0.9, 0.01),
     fuga('rate', 'Se escapa (vol/s)', 0, 0.3, 0.005),
-    fuga('sizePx', 'Hueco para piezas (px)', 10, 60, 1),
+    fuga('sizePx', 'Hueco para piezas (px)', 20, 80, 1),
   ] },
   { grupo: 'Esmerilado', params: [
     esmerilado('strength', 'Cuánta escarcha', 0, 1, 0.05),

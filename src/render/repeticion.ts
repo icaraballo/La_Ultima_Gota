@@ -1,7 +1,9 @@
 import type { Game } from '../core/game';
 import { Glass } from '../core/glass-state';
 import type { Parcel } from '../core/pour';
+import type { SandView } from '../core/sand';
 import type { Piece } from '../core/solids';
+import type { Out } from '../core/solids-geo';
 
 // Repetición a cámara lenta del desborde (UG-DESIGN §7.1). Mientras se echa, se guarda en cada
 // paso de lógica lo que el dibujo lee de la partida (vaso, lo que está en el aire, las piezas);
@@ -18,7 +20,11 @@ interface Foto {
   flow: number;
   inAir: Parcel[];
   pieces: Piece[] | null;
-  out: number;
+  /** La arena: el mapa de alturas de ese paso y los granos sueltos. */
+  arena: SandView | null;
+  out: Out | null;
+  aimX: number;
+  aimZ: number;
   pressing: boolean;
   leaking: boolean;
 }
@@ -63,7 +69,8 @@ export class Grabadora {
       volume: glass.volume, foam: glass.foam, overflowed: glass.overflowed,
       time: faucet.time, flow: faucet.flow, inAir: [...faucet.inAir],
       pieces: pile ? pile.pieces.map(p => ({ ...p })) : null,
-      out: pile?.out ? pile.pieces.indexOf(pile.out) : -1,
+      arena: pile?.kind === 'arena' ? this.copiaArena(pile) : null,
+      out: pile?.out ? { ...pile.out } : null, aimX: pile?.aimX ?? 0, aimZ: pile?.aimZ ?? 0,
       pressing: g.pressing, leaking: g.leaking,
     });
     if (this.desborde === null && !g.overflowed) {
@@ -82,6 +89,16 @@ export class Grabadora {
     }
   }
 
+  /** Copia de la arena. El mapa solo se copia si ha cambiado: entre avalanchas es el mismo. */
+  private copiaArena(s: SandView): SandView {
+    const antes = this.fotos.at(-1)?.arena;
+    const top = antes && antes.version === s.version ? antes.top : s.top.slice();
+    return {
+      cell: s.cell, floor: s.floor, inside: s.inside, top, version: s.version,
+      falling: s.falling.map(g => ({ ...g })), table: [...s.table],
+    };
+  }
+
   /** Un doble de la partida para dibujar el instante `t` (s de tiempo real desde que empieza la
    * repetición). Pasado el final, se queda en la última foto. Cada repetición crea su vaso: así
    * los dibujos ven «otra ronda» y reinician el derrame y las salpicaduras. */
@@ -89,8 +106,10 @@ export class Grabadora {
     const glass: Glass = Object.create(Glass.prototype);
     Object.assign(glass, this.glass ?? g.glass);
     const faucet = { time: 0, flow: 0, inAir: [] as Parcel[] };
-    const pile = g.pile ? { pieces: [] as Piece[], out: null as Piece | null } : null;
-    const doble = { glass, faucet, pile, contentId: g.contentId, vesselId: g.vesselId, pressing: false, leaking: false };
+    const pile = g.pile ? {
+      kind: g.pile.kind, pieces: [] as Piece[], out: null as Out | null, arena: undefined as SandView | undefined, aimX: 0, aimZ: 0,
+    } : null;
+    const doble = { glass, faucet, pile, contentId: g.contentId, vesselId: g.vesselId, pressing: false, leaking: false, phase: 'desborde', poured: true };
     const fotos = this.fotos;
     return t => {
       const f = fotos[Math.min(fotos.length - 1, Math.floor(t * REPETICION.velocidad / this.dt))];
@@ -99,7 +118,10 @@ export class Grabadora {
         Object.assign(faucet, { time: f.time, flow: f.flow, inAir: f.inAir });
         if (pile && f.pieces) {
           pile.pieces = f.pieces;
-          pile.out = f.out >= 0 ? f.pieces[f.out] : null;
+          pile.out = f.out;
+          pile.arena = f.arena ?? undefined;
+          pile.aimX = f.aimX;
+          pile.aimZ = f.aimZ;
         }
         doble.pressing = f.pressing;
         doble.leaking = f.leaking;

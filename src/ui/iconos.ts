@@ -17,6 +17,8 @@ export const iconos = {
   ajustes: svg(24, 24, '<path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="6" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2.2"/><circle cx="15.5" cy="12" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2.2"/><circle cx="7.5" cy="18" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2.2"/>'),
   /** Repetición (flecha en círculo). */
   repetir: svg(20, 20, '<path d="M16 10 A6 6 0 1 1 13.5 5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 2.5 L15 5 L12 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  /** Ver en 3D: un cubo. */
+  cubo: svg(22, 22, '<path d="M11 2 L19 6.5 V15.5 L11 20 L3 15.5 V6.5 Z M3 6.5 L11 11 L19 6.5 M11 11 V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'),
   // Resumen del final (v0.12.0): generoso, rata, al límite e indeciso.
   ola: svg(28, 28, '<path d="M3 17 Q7 12 11 17 T19 17 T27 17" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M3 23 Q7 18 11 23 T19 23 T27 23" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14 3 C17 7 19 9 19 11.5 A5 5 0 0 1 9 11.5 C9 9 11 7 14 3 Z" fill="currentColor"/>'),
   gotita: svg(28, 28, '<path d="M14 9 C16 12 18 14 18 16.5 A4 4 0 0 1 10 16.5 C10 14 12 12 14 9 Z" fill="currentColor"/><circle cx="14" cy="14" r="11.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.5 3"/>'),

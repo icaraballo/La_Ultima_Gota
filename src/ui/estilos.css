@@ -185,6 +185,14 @@ h2 { font-size: 17px; font-weight: 600; color: var(--acento); margin-top: 6px; }
 .reloj.apurado { border-color: var(--tinta); background: var(--peligro); color: #fff; }
 .despues { font-size: 15px; color: var(--suave); max-width: 100%; overflow-wrap: anywhere; text-align: center; }
 #j-vaso { flex: 1; min-height: 0; width: 100%; display: block; }
+/* Con piezas o arena, el vaso se arrastra (v0.19.0). */
+#j-vaso.movible { touch-action: none; cursor: grab; }
+#j-vaso.movible:active { cursor: grabbing; }
+.zona small { font-size: 14px; font-weight: 500; }
+/* «Ver en 3D»: solo el vaso, la ayuda y el botón de volver. */
+.volver-3d { display: none; }
+.viendo-3d .controles, .viendo-3d .turno-de, .viendo-3d .despues, .viendo-3d .camara-lenta { display: none; }
+.viendo-3d .volver-3d { display: flex; flex: none; flex-direction: column; align-items: center; gap: 10px; padding: 12px 16px 20px; }
 
 .controles { padding: 12px 16px 8px; background: var(--fondo); flex: none; }
 .zona {

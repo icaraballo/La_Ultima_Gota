@@ -1,5 +1,6 @@
 import { config } from '../core/config';
 import type { Game } from '../core/game';
+import { SAND_N } from '../core/sand';
 import { SOLID_PX_PER_H, SOLID_PX_RADIUS } from '../core/solids';
 import { SOLIDOS, TEMAS, type TemaId } from './temas';
 
@@ -19,6 +20,11 @@ export class Barra2D {
   private cristal = TEMAS.noche.ui.texto;
 
   constructor(private canvas: HTMLCanvasElement) {}
+
+  /** Píxeles del motor por píxel de pantalla, para arrastrar el vaso. */
+  get pxPorPixel(): number {
+    return SOLID_PX_RADIUS / Math.max(1, Math.min(this.canvas.clientWidth * 0.42, 190) / 2);
+  }
 
   setTema(id: TemaId) {
     this.cristal = TEMAS[id].ui.texto;
@@ -136,23 +142,34 @@ export class Barra2D {
     // Canicas y monedas (el vaso 2D es recto: se dibujan con su posición en el corte del vaso).
     if (game.pile) {
       const kx = (gw / 2) / SOLID_PX_RADIUS, ky = ghRecto / SOLID_PX_PER_H;
-      for (const p of game.pile.pieces) {
+      // El vaso está quieto y es la boca la que se mueve: una raya marca dónde cae.
+      if (game.phase === 'echando' && !game.poured) {
+        ctx.fillStyle = this.cristal;
+        ctx.fillRect(cx + game.pile.aimX * kx - 1, spoutY + 4, 2, 14);
+      }
+      if (game.pile.kind === 'arena') {
+        // Lo más alto de la arena en cada columna, vista de frente.
+        const { top, floor, inside, cell, falling, table } = game.pile.arena, N = SAND_N;
+        ctx.fillStyle = SOLIDOS.arena[0];
+        for (let a = 0; a < N; a++) {
+          let y = 0;
+          for (let b = 0; b < N; b++) { const k = b * N + a; if (inside[k] && top[k] > floor[k] + 0.5) y = Math.max(y, top[k]); }
+          ctx.fillRect(cx + (a - N / 2) * cell * kx, mesaY - y * ky, cell * kx + 1, y * ky);
+        }
+        for (const g of [...falling, ...table]) ctx.fillRect(cx + g.x * kx - 1.5, mesaY - Math.max(0, g.y) * ky - 3, 3, 3);
+      }
+      for (const p of [...game.pile.pieces].sort((a, b) => a.z - b.z)) {
         ctx.save();
         ctx.translate(cx + p.x * kx, mesaY - p.y * ky);
-        ctx.rotate(-p.angle);
         if (p.kind === 'canicas') {
           ctx.fillStyle = SOLIDOS.canicas[p.variant % SOLIDOS.canicas.length];
           ctx.beginPath();
           ctx.ellipse(0, 0, p.w * kx, p.w * ky, 0, 0, Math.PI * 2);
           ctx.fill();
-        } else if (p.kind === 'arena') {
-          ctx.fillStyle = SOLIDOS.arena[p.variant];
-          ctx.fillRect(-p.w * kx, -p.w * ky, p.w * kx * 2, p.w * ky * 2);
-        } else if (p.kind === 'dados') {
-          ctx.fillStyle = SOLIDOS.dados[p.variant];
-          ctx.fillRect(-p.w * kx / 2, -p.h * ky / 2, p.w * kx, p.h * ky);
         } else {
-          ctx.fillStyle = SOLIDOS.monedas[p.variant].cuerpo;
+          // Giro en el plano de la pantalla: el del eje y de la pieza.
+          ctx.rotate(Math.atan2(2 * (p.qx * p.qy - p.qw * p.qz), 1 - 2 * (p.qx * p.qx + p.qz * p.qz)));
+          ctx.fillStyle = p.kind === 'dados' ? SOLIDOS.dados[p.variant] : SOLIDOS.monedas[p.variant].cuerpo;
           ctx.fillRect(-p.w * kx / 2, -p.h * ky / 2, p.w * kx, p.h * ky);
         }
         ctx.restore();

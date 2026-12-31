@@ -12,8 +12,8 @@ aguanta un poco por encima del borde… pero nadie sabe cuánto.
 También en [Google Play](https://play.google.com/store/apps/details?id=icaraballo.laultimagota) (de momento, solo en España).
 
 - **De 2 a 10 jugadores**, sin cuentas ni registros.
-- **8 vasos:** recto, copa, botella, pecera, tarta, chupito, esmerilado y con fuga.
-- **6 contenidos:** agua, aceite, cerveza con espuma, leche al fuego, canicas y monedas con física real.
+- **11 vasos:** recto, copa, botella, pecera, tarta, chupito, barril, tubo, matraz, esmerilado y con fuga.
+- **9 contenidos:** agua, aceite, cerveza con espuma, leche al fuego, miel, canicas, monedas, dados y arena. Con los cuatro últimos el vaso se mueve: tú eliges dónde cae.
 - **3D en cartoon suave**, con modo noche (bar) y modo día (cocina), sonido y vibración.
 
 ## Desarrollo
@@ -73,6 +73,6 @@ Ver [SECURITY.md](SECURITY.md).
 
 Todos los derechos reservados: ver [LICENSE](LICENSE). Hasta la v0.17.2 el código se publicó con
 MIT; lo publicado entonces conserva esa licencia. Incluye [Three.js](https://threejs.org) y
-[Matter.js](https://brm.io/matter-js/) (MIT) y la letra Fredoka (SIL Open Font License
+[cannon-es](https://github.com/pmndrs/cannon-es) (MIT) y la letra Fredoka (SIL Open Font License
 1.1). Las licencias completas se publican con el juego en
 [licencias.txt](https://icaraballo.github.io/La_Ultima_Gota/licencias.txt).

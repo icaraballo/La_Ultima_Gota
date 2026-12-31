@@ -188,7 +188,7 @@ h2 { font-size: 17px; font-weight: 600; color: var(--acento); margin-top: 6px; }
 /* El vaso se arrastra (v0.19.0). */
 #j-vaso.movible { touch-action: none; cursor: grab; }
 #j-vaso.movible:active { cursor: grabbing; }
-/* Sobre la mesa, bajo el vaso y sin ocupar sitio: la etiqueta de moverlo (no se toca) y «Ver en 3D». */
+/* Sobre la mesa, bajo el vaso y sin ocupar sitio: la etiqueta de moverlo y «Ver en 3D». */
 .sobre-mesa { position: relative; flex: none; height: 0; z-index: 1; }
 .boton-3d {
   position: absolute; right: 10px; bottom: 10px; min-height: 44px; padding: 0 14px;
@@ -198,7 +198,7 @@ h2 { font-size: 17px; font-weight: 600; color: var(--acento); margin-top: 6px; }
 .boton-3d svg { color: var(--acento); }
 .marca-mover {
   position: absolute; left: 10px; bottom: 15px; height: 34px; padding: 0 14px;
-  display: flex; align-items: center; gap: 8px; border-radius: 17px; pointer-events: none; white-space: nowrap;
+  display: flex; align-items: center; gap: 8px; border-radius: 17px; touch-action: none; white-space: nowrap;
   background: var(--panel); color: var(--texto); border: 2px solid var(--tinta); font-size: 14px; font-weight: 600;
 }
 .marca-mover svg { color: var(--acento); }

@@ -38,6 +38,9 @@ const TILT = THREE.MathUtils.degToRad(9);
 const SOLID_K = H / SOLID_PX_PER_H;
 /** Jugando, la cámara mira más desde arriba que en la intro: hay que ver si algo cae delante o detrás. */
 const TILT_PLAY = 0.36;
+/** Meneo del vaso que enseña que se mueve: cuánto (unidades de la escena) y cuánto dura (s). */
+const MENEO = 0.3;
+const MENEO_S = 1.5;
 /** Hasta dónde se inclina «Ver en 3D» (rad). */
 const TILT_MAX = 1.05;
 
@@ -404,6 +407,7 @@ export class Escena3D {
   /** Desde dónde salió cada gota o tramo de chorro: si se mueve el vaso, lo que ya cae no se mueve con el grifo. */
   private origen = new WeakMap<Parcel, { x: number; z: number }>();
   private camBase = { d: 10, yc: 1 };
+  private meneoDesde = -10;
   private outRing: THREE.Mesh;
   private outRingMat = basic('#e8735f');
 
@@ -738,6 +742,9 @@ export class Escena3D {
     this.libre = si ? { yaw: 0.5, tilt: 0.5 } : null;
   }
 
+  /** El vaso se menea a los lados y vuelve a su sitio: enseña que se puede mover. Solo es dibujo, no cambia dónde cae. */
+  menear() { this.meneoDesde = performance.now() / 1000; }
+
   /** Gira lo de dentro (dx) e inclina la cámara (dy), en radianes. */
   girar(dx: number, dy: number) {
     if (!this.libre) return;
@@ -1008,6 +1015,10 @@ export class Escena3D {
     const { glass, faucet } = game;
     // La vista va con suavidad hacia donde toca: cambia de turno (el vaso vuelve al centro) sin saltos.
     const aim = this.libre ? { x: 0, z: 0 } : { x: game.aimX * SOLID_K, z: game.aimZ * SOLID_K };
+    // Dos vaivenes que se apagan; se corta en cuanto alguien echa o mira en 3D.
+    const tm = (performance.now() / 1000 - this.meneoDesde) / MENEO_S;
+    const menea = tm >= 0 && tm < 1 && !this.libre && !intro && game.phase === 'echando' && !game.pressing && !game.poured;
+    if (menea) aim.x += Math.sin(tm * Math.PI * 4) * (1 - tm) * MENEO * Math.min(1, game.moveLimit * SOLID_K / MENEO);
     const tiltTo = this.libre?.tilt ?? (intro ? TILT : TILT_PLAY);
     if (Math.abs(tiltTo - this.tilt) > 0.001) this.lastDome = -1; // la silueta de la cúpula depende de la cámara
     this.tilt = intro ? TILT : this.tilt + (tiltTo - this.tilt) * 0.25;
@@ -1159,7 +1170,7 @@ export class Escena3D {
     };
     // Donde llega ahora, sobre la superficie; y el aro que lo marca antes de echar.
     const cae = lado(this.view, Math.min(ySurf, GH - 1e-4));
-    this.aimRing.visible = !intro && !this.libre && game.phase === 'echando' && !game.poured && !game.pressing;
+    this.aimRing.visible = !intro && !menea && !this.libre && game.phase === 'echando' && !game.poured && !game.pressing;
     if (this.aimRing.visible) {
       const pile = game.pile, rho2 = (cae.x * cae.x + cae.z * cae.z) / (rTop * rTop);
       if (pile) this.aimRing.position.set(game.aimX * SOLID_K, pile.heightAt(game.aimX, game.aimZ) * SOLID_K + 0.02, game.aimZ * SOLID_K);

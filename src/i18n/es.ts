@@ -21,8 +21,6 @@ const infoLiquidos = {
   agua: { texto: 'La de referencia. Corta casi en seco al soltar y se abomba un poco sobre el borde antes de rebosar.', nota: '' },
   aceite: { texto: 'Sale más despacio, pero es espeso y al soltar sigue cayendo un buen rato. Casi no se abomba: desborda en cuanto pasa del borde.', nota: 'Cuidado: suelta antes de lo que crees.' },
   miel: { texto: 'Cae despacio y sigue cayendo un buen rato. Al llegar forma un montículo que tarda en bajar.', nota: 'Cuidado: lo que aún cae también sube el nivel.' },
-  arena: { texto: 'Los granos se amontonan en cono, con la punta por encima del resto. El cono se va desmoronando despacio.', nota: 'Cuidado: la punta manda, no el nivel.' },
-  cubitos: { texto: 'Cada cubito levanta una ola al caer. La ola baja enseguida, pero si el vaso está alto, desborda.', nota: 'Cuidado: la ola cuenta.' },
   leche: { texto: 'Sube sola durante tu turno, desde «¡Listo!» hasta que sueltas, y cada turno de la ronda un poco más deprisa porque se va calentando.', nota: 'Cuidado: dudar también llena.' },
   cerveza: { texto: 'A chorro hace mucha espuma, y la espuma también desborda. Se asienta en unos segundos, y el siguiente la ve bajar. Las gotas casi no hacen espuma.', nota: 'Cuidado: un chorro fuerte, aunque quede hueco.' },
 };
@@ -53,7 +51,7 @@ export const es = {
   elegir: (nombre: string) => `Elegir: ${nombre}`,
   azarTexto: 'Se sortea al empezar la partida.',
   vasos: { cilindro: 'Recto', copa: 'Copa', botella: 'Botella', pecera: 'Pecera', tarta: 'Tarta', chupito: 'Chupito', fuga: 'Con fuga', esmerilado: 'Esmerilado', barril: 'Barril', tubo: 'Tubo', matraz: 'Matraz', aleatorio: 'Azar' },
-  liquidos: { agua: 'Agua', aceite: 'Aceite', cerveza: 'Cerveza', leche: 'Leche al fuego', miel: 'Miel', arena: 'Arena', cubitos: 'Cubitos', canicas: 'Canicas', monedas: 'Monedas', dados: 'Dados', aleatorio: 'Azar' },
+  liquidos: { agua: 'Agua', aceite: 'Aceite', cerveza: 'Cerveza', leche: 'Leche al fuego', miel: 'Miel', canicas: 'Canicas', monedas: 'Monedas', dados: 'Dados', aleatorio: 'Azar' },
   vasoAzar: 'Vaso al azar',
   liquidoAzar: 'Qué se echa, al azar',
   empezarAleatorio: 'Empezar en orden aleatorio',

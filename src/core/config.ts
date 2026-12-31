@@ -143,11 +143,8 @@ export const config = {
     cerveza: { flowMul: 1, inertia: 0.15, meniscus: 0.02, foamPerFlow: 0.9, foamDecay: 0.5, rise: 0, riseGrow: 0 },
     // Leche al fuego: medio volumen de gota por segundo de duda al principio; +15 % por turno.
     leche: { flowMul: 1, inertia: 0.15, meniscus: 0.02, foamPerFlow: 0, foamDecay: 0.5, rise: 0.012, riseGrow: 0.15 },
-    // Bocetos (30-12-2026), con la maquinaria de la espuma: la miel hace un montículo que baja despacio,
-    // la arena un cono que se desmorona más despacio aún y los cubitos una ola que dura un segundo.
+    // Miel (30-12-2026, aprobada), con la maquinaria de la espuma: un montículo que baja despacio.
     miel: { flowMul: 0.5, inertia: 0.9, meniscus: 0.03, foamPerFlow: 0.45, foamDecay: 0.3, rise: 0, riseGrow: 0 },
-    arena: { flowMul: 0.85, inertia: 0.1, meniscus: 0.004, foamPerFlow: 1.4, foamDecay: 0.12, rise: 0, riseGrow: 0 },
-    cubitos: { flowMul: 1, inertia: 0.15, meniscus: 0.015, foamPerFlow: 0.5, foamDecay: 1.4, rise: 0, riseGrow: 0 },
   },
 };
 

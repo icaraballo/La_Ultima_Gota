@@ -104,8 +104,6 @@ export class Game {
   private lastDropAt = 0;
   /** Turnos ya jugados en esta ronda (la leche se calienta con ellos). */
   private turnsThisRound = 0;
-  /** Lo que se ha escapado por la fuga en este pase de móvil (tiene tope). */
-  private leakedThisPass = 0;
   private timedOut = false;
   /** Se está escapando líquido por la fuga ahora mismo (para dibujar el chorrito). */
   leaking = false;
@@ -165,7 +163,6 @@ export class Game {
     if (this.phase !== 'turno') return;
     this.phase = 'echando';
     this.leaking = false;
-    this.leakedThisPass = 0;
     this.pouredThisTurn = 0;
     this.pressedAt = null;
     this.pressStartedAt = null;
@@ -250,19 +247,13 @@ export class Game {
       const arrived = this.faucet.step(dt);
       this.glass.step(dt);
       this.glass.add(arrived, this.faucet.arrivedFoam);
-      // Vaso con fuga: se escapa al pasar el móvil y también mientras se echa (v0.17.11), con tope por fase y hasta el agujero.
+      // Vaso con fuga (pedido de Iñigo, 31-12-2026): es un agujero, así que sale siempre, en el pase del móvil y mientras se
+      // echa (dudando, apretando o soltando), sin tope; solo para al llegar al agujero o al desbordar.
       this.leaking = false;
-      // En «echando» solo desde que el jugador toca: si no, el tope se gastaba mientras dudaba y al echar ya no salía nada.
-      const echando = this.phase === 'echando' && this.pressStartedAt !== null;
-      if (this.glass.vessel.leaks && (this.phase === 'turno' || echando) && !this.overflowed) {
-        const { leak } = cfg;
-        const floor = this.glass.vessel.heightToVolume(leak.height);
-        const quiere = Math.min(leak.rate * dt, leak.maxPerTurn - this.leakedThisPass);
-        if (quiere > 0) {
-          const sale = this.glass.leak(quiere, floor);
-          this.leakedThisPass += sale;
-          this.leaking = sale > 0;
-        }
+      if (this.glass.vessel.leaks && (this.phase === 'turno' || this.phase === 'echando') && !this.overflowed) {
+        const floor = this.glass.vessel.heightToVolume(cfg.leak.height);
+        const sale = this.glass.leak(cfg.leak.rate * dt, floor);
+        this.leaking = sale > 0;
       }
       // Leche al fuego: sube sola mientras el jugador duda, echa o aún cae algo, cada turno un poco más rápido.
       const { rise, riseGrow } = this.glass.liquid;
@@ -296,7 +287,6 @@ export class Game {
           this.record(false);
           this.turn = (this.turn + 1) % this.order.length;
           this.turnsThisRound++;
-          this.leakedThisPass = 0; // el pase del móvil tiene su propio tope
           this.phase = 'turno';
         }
       }

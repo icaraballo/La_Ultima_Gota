@@ -613,29 +613,35 @@ describe('vaso con fuga (v0.10.0)', () => {
     return g;
   };
 
-  it('mientras se pasa el móvil se escapa, con tope por pase', () => {
+  it('mientras se pasa el móvil se escapa sin tope, hasta el agujero', () => {
     const g = lleno();
     const antes = g.glass.volume;
     g.step(dt);
     expect(g.leaking).toBe(true);
-    for (let i = 0; i < 60 * 20; i++) g.step(dt);
-    expect(antes - g.glass.volume).toBeCloseTo(config.leak.maxPerTurn, 3);
+    for (let i = 0; i < 60 * 3; i++) g.step(dt);
+    expect(antes - g.glass.volume).toBeGreaterThan(config.leak.rate * 2.5); // sigue saliendo, no se para a los 2 s
+    const floor = g.glass.vessel.heightToVolume(config.leak.height);
+    for (let i = 0; i < 60 * 200 && g.glass.volume > floor + 1e-6; i++) g.step(dt);
+    expect(g.glass.volume).toBeCloseTo(floor, 4);
+    g.step(dt); g.step(dt);
     expect(g.leaking).toBe(false);
   });
 
-  it('también se escapa mientras se echa, con su tope, y no baja del agujero', () => {
+  it('mientras se echa sale siempre: dudando, apretando y soltando; y no baja del agujero', () => {
     const g = new Game(['A', 'B'], { seed: 3, vessel: 'fuga' });
     g.ready();
     g.glass.add(0.47);
-    for (let i = 0; i < 180; i++) g.step(dt); // dudando no se escapa nada: el tope se guarda
-    expect(g.leaking).toBe(false);
-    const v = g.glass.volume;
+    const v0 = g.glass.volume;
+    g.step(dt);
+    expect(g.leaking).toBe(true); // dudando, sin tocar
+    for (let i = 0; i < 120; i++) g.step(dt);
+    expect(v0 - g.glass.volume).toBeCloseTo(config.leak.rate * 121 * dt, 4);
     g.press();
     g.step(dt);
-    expect(g.leaking).toBe(true); // echando: también pierde, con el tope entero
+    expect(g.leaking).toBe(true); // apretando
     g.release();
-    for (let i = 0; i < 120; i++) g.step(dt);
-    expect(v - g.glass.volume).toBeLessThanOrEqual(config.leak.maxPerTurn + 1e-9 + 0);
+    g.step(dt);
+    expect(g.leaking).toBe(true); // soltando
     const floor = g.glass.vessel.heightToVolume(config.leak.height);
     g.glass.leak(1, floor);
     expect(g.glass.volume).toBeCloseTo(floor, 6);
@@ -834,9 +840,6 @@ describe('equilibrado del simulador (v0.15.0)', () => {
     expect(ancho('chupito')).toBeCloseTo(ancho('cilindro'), 5);
   });
 
-  it('fuga: lo que se escapa por pase es menos que lo que echa un toque', () => {
-    expect(config.leak.maxPerTurn).toBeLessThan(config.dropVolume * (1 - config.dropVariance));
-  });
 });
 
 describe('tapón en la boca del grifo (v0.17.12)', () => {

@@ -99,18 +99,13 @@ export const config = {
   milkRiseScaleByVessel: { botella: 0.6 } as Record<string, number>,
 
   /**
-   * Vaso con fuga (v0.10.0): agujero a `height` (1 = borde). Mientras se pasa el móvil (pantalla
-   * «Turno de X») se escapa `rate` por segundo (volumen de vaso recto), como mucho `maxPerTurn`
-   * por pase y nunca por debajo del agujero. Con piezas, `sizePx` es el hueco en la pared (px del
-   * motor): caben las canicas pequeñas y alguna moneda; las que salen por ahí no eliminan.
-   * maxPerTurn 0.015 (era 0.08, v0.15.0): tiene que ser menos de lo que echa un toque (~0.035);
-   * con 0.08 quien solo tocaba nunca llenaba y la ronda no acababa (simulador, 23-10-2026).
-   * rate 0.006 (era 0.05, v0.15.1): con el tope nuevo, a 0.05 se vaciaba en 0,3 s y el chorrito no
-   * se llegaba a ver; así dura ~2,5 s del pase. El simulador da lo mismo (fuga · agua 6,1 vueltas).
-   * v0.17.11: también se escapa mientras se echa (pedido de un tester), con su propio tope: maxPerTurn
-   * 0,015 → 0,007 por fase (0,014 por turno); con 0,015 en cada fase la ronda se hacía eterna (8,4 vueltas).
+   * Vaso con fuga: agujero a `height` (1 = borde). Es un agujero, así que se escapa `rate` por segundo
+   * (volumen de vaso recto; 0,002 tras simular: a 0,006 el prudente tardaba 145 vueltas) siempre: en el pase del móvil y mientras se echa, apretando o no, sin tope y
+   * nunca por debajo del agujero (31-12-2026; antes había un tope por pase). Con piezas, `sizePx` es el
+   * hueco en la pared (px del motor): caben las canicas pequeñas y alguna moneda; las que salen por ahí
+   * no eliminan.
    */
-  leak: { height: 0.45, rate: 0.006, maxPerTurn: 0.007, sizePx: 30 },
+  leak: { height: 0.45, rate: 0.002, sizePx: 30 },
 
   /**
    * Esmerilado (v0.16.0, decisión de Iñigo del 26-10-2026; sustituye al desvío de la v0.11.0):

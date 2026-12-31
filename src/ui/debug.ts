@@ -101,7 +101,6 @@ const PARAMS: { grupo: string; params: Param[] }[] = [
   { grupo: 'Vaso con fuga', params: [
     fuga('height', 'Altura del agujero', 0.1, 0.9, 0.01),
     fuga('rate', 'Se escapa (vol/s)', 0, 0.3, 0.005),
-    fuga('maxPerTurn', 'Tope por pase (vol)', 0, 0.3, 0.005),
     fuga('sizePx', 'Hueco para piezas (px)', 10, 60, 1),
   ] },
   { grupo: 'Esmerilado', params: [

@@ -5,7 +5,7 @@
 //   npm run simular                          todo (lento con canicas y monedas)
 //   npm run simular -- --vaso copa           solo un vaso   (--contenido agua, también)
 //   npm run simular -- --rondas 300 --rondas-piezas 40 --jugadores 4 --semilla 1
-//   npm run simular -- --ajuste leak.maxPerTurn=0.03   prueba un valor de config sin tocar config.ts
+//   npm run simular -- --ajuste leak.rate=0.003     prueba un valor de config sin tocar config.ts
 //                                            (se puede repetir; sirve para «¿y si…?»)
 //   npm run simular -- --json salida.json    guarda los datos para juntarlos luego
 //   npm run simular -- --informe a.json b.json   junta resultados y escribe el informe (Markdown)

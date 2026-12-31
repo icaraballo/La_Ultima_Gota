@@ -109,7 +109,10 @@ export function startApp(root: HTMLElement) {
         <div class="despues" id="j-despues"></div>
       </header>
       <canvas id="j-vaso"></canvas>
-      <div class="marca-mover" id="j-mover" hidden>${iconos.mover}<span></span></div>
+      <div class="sobre-mesa">
+        <button class="boton-3d" id="j-3d" aria-label="${t.ver3d}" hidden>${iconos.cubo}3D</button>
+        <div class="marca-mover" id="j-mover" hidden>${iconos.mover}<span></span></div>
+      </div>
       <footer class="controles">
         <button class="zona" id="j-zona"></button>
       </footer>
@@ -556,10 +559,12 @@ export function startApp(root: HTMLElement) {
   canvas.setAttribute('aria-label', t.vasoMovible);
   let dedo: number | null = null, dx0 = 0, dy0 = 0;
   // La etiqueta «Arrastra el vaso»: en cada turno, hasta que lo mueve o echa.
-  const marca = $('j-mover');
+  const marca = $('j-mover'), boton3d = $('j-3d');
   let movido = false;
   function pintarMarca(g: Game) {
     if (g.phase !== 'echando') movido = false;
+    // «Ver en 3D» también a la vista en tu turno, antes de echar. Con tiempo por turno no: pararía el reloj.
+    boton3d.hidden = g.phase !== 'echando' || g.pressing || g.poured || g.turnTime > 0 || !puedeVer3d(g);
     const oculta = g.phase !== 'echando' || movido || g.pressing || g.poured;
     if (marca.hidden === oculta) return;
     marca.hidden = oculta;
@@ -595,11 +600,12 @@ export function startApp(root: HTMLElement) {
     viendo3d = si;
     dedo = null;
     vista.verLibre(si);
-    capa.hidden = si;
+    capa.hidden = si || game?.phase === 'echando';
     pJuego.classList.toggle('viendo-3d', si);
-    $(si ? 'volver-3d' : 'ver-3d').focus({ preventScroll: true });
+    (si ? $('volver-3d') : capa.hidden ? boton3d : document.getElementById('ver-3d'))?.focus({ preventScroll: true });
   }
   $('volver-3d').addEventListener('click', () => ver3d(false));
+  boton3d.addEventListener('click', () => ver3d(true));
 
   // Modo depuración: solo con ?debug en la URL (sin gesto oculto: no se activa sin querer ni a escondidas).
 

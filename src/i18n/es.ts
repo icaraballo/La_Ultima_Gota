@@ -67,9 +67,9 @@ export const es = {
   despues: (nombre: string) => `Después: ${nombre}`,
   zonaEchar: 'Toca: gota · Mantén: chorro',
   zonaPiezas: 'Toca: echa · Mantén: sigue echando',
-  zonaMover: 'Arrastra el vaso para elegir dónde cae',
+  zonaMover: 'Arrastra y elige dónde cae',
   /** Con líquidos el nivel sube igual caiga donde caiga: no se promete otra cosa. */
-  zonaMoverLiquido: 'Arrastra el vaso para moverlo',
+  zonaMoverLiquido: 'Arrastra el vaso',
   ver3d: 'Ver en 3D',
   volverDe3d: 'Volver',
   ver3dAyuda: 'Arrastra para girar o mirar desde arriba',

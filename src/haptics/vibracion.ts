@@ -48,7 +48,7 @@ export class Vibracion {
     if (!this.activa || !puedeVibrar()) return;
     switch (ev.tipo) {
       case 'gota': vibra(12); break;
-      case 'pieza': vibra(ev.pieza === 'monedas' ? 18 : 10); break;
+      case 'pieza': vibra(ev.pieza === 'monedas' ? 18 : ev.pieza === 'arena' ? 6 : 10); break;
       case 'desborde': vibra([320, 80, 220]); this.siguiente = performance.now() + 700; break;
       case 'ganador': vibra([50, 60, 50, 60, 140]); break;
     }

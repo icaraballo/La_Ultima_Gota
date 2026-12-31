@@ -35,6 +35,8 @@ const TILT = THREE.MathUtils.degToRad(9);
 /** Píxeles del motor de las piezas → unidades de la escena (el vaso mide 250 px y H de alto). */
 const SOLID_K = H / SOLID_PX_PER_H;
 const MAX_PIECES = 400;
+/** Granos de arena (boceto): muchos y pequeños. */
+const MAX_GRAINS = 1600;
 
 // Retoque de arte (v0.16.0, opción A y 4A del 26-10-2026). Solo aspecto: no son de jugabilidad.
 /** Alto del culo de cristal grueso. La mesa baja lo mismo, así el vaso no se mueve. */
@@ -392,6 +394,8 @@ export class Escena3D {
   private coinRims: THREE.InstancedMesh;
   /** Dados (boceto): cubos de verdad, no discos. */
   private dice: THREE.InstancedMesh;
+  /** Arena: granos de verdad, sin contorno (son diminutos). */
+  private grains: THREE.InstancedMesh;
   private diceInk: THREE.InstancedMesh;
   private outRing: THREE.Mesh;
   private outRingMat = basic('#e8735f');
@@ -491,8 +495,9 @@ export class Escena3D {
     const cubo = new THREE.BoxGeometry(1, 1, 1);
     this.dice = new THREE.InstancedMesh(cubo, this.pieceMat, MAX_PIECES);
     this.diceInk = new THREE.InstancedMesh(cubo, this.ink.tiny, MAX_PIECES);
-    for (const m of [this.marbles, this.coins, this.coinRims, this.dice]) m.setColorAt(0, this.color.set('#fff'));
-    for (const m of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims, this.dice, this.diceInk]) {
+    this.grains = new THREE.InstancedMesh(cubo, this.pieceMat, MAX_GRAINS);
+    for (const m of [this.marbles, this.coins, this.coinRims, this.dice, this.grains]) m.setColorAt(0, this.color.set('#fff'));
+    for (const m of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims, this.dice, this.diceInk, this.grains]) {
       m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       m.frustumCulled = false;
       m.count = 0;
@@ -914,7 +919,7 @@ export class Escena3D {
   /** Canicas y monedas en el corte del vaso (z = 0), y un aro en la que se ha salido. */
   private drawPile(pile: Pile | null) {
     const m = this.tmp;
-    let nm = 0, nc = 0, nr = 0, nd = 0;
+    let nm = 0, nc = 0, nr = 0, nd = 0, ng = 0;
     if (pile) {
       for (const p of pile.pieces) {
         if (nm >= MAX_PIECES || nc >= MAX_PIECES) break;
@@ -926,6 +931,17 @@ export class Escena3D {
           this.setInstance(this.marblesHi, nm, x - r * 0.35, y + r * 0.4, r * 0.75, r * 0.25);
           this.marbles.setColorAt(nm, this.color.set(SOLIDOS.canicas[p.variant % SOLIDOS.canicas.length]));
           nm++;
+        } else if (p.kind === 'arena') {
+          if (ng >= MAX_GRAINS) continue;
+          const l = p.w * SOLID_K * 1.7;
+          m.position.set(x, y, 0);
+          m.rotation.set(0, 0, p.angle);
+          m.scale.set(l, l, l * 1.6);
+          m.updateMatrix();
+          this.grains.setMatrixAt(ng, m.matrix);
+          this.grains.setColorAt(ng, this.color.set(SOLIDOS.arena[p.variant]));
+          ng++;
+          m.rotation.set(0, 0, 0);
         } else if (p.kind === 'dados') {
           const l = p.w * SOLID_K;
           m.position.set(x, y, 0);
@@ -964,7 +980,8 @@ export class Escena3D {
     this.coins.count = this.coinsInk.count = nc;
     this.coinRims.count = nr;
     this.dice.count = this.diceInk.count = nd;
-    for (const mesh of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims, this.dice, this.diceInk]) {
+    this.grains.count = ng;
+    for (const mesh of [this.marbles, this.marblesInk, this.marblesHi, this.coins, this.coinsInk, this.coinRims, this.dice, this.diceInk, this.grains]) {
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
     }
@@ -972,7 +989,7 @@ export class Escena3D {
     this.outRing.visible = !!out;
     if (out) {
       this.outRing.position.set(out.x * SOLID_K, out.y * SOLID_K, 0.3);
-      this.outRing.scale.setScalar(((out.kind === 'canicas' ? out.w : out.w / 2) + 7) * SOLID_K);
+      this.outRing.scale.setScalar(((out.kind === 'canicas' || out.kind === 'arena' ? out.w : out.w / 2) + 7) * SOLID_K);
     }
   }
 

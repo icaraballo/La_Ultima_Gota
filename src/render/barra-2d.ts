@@ -145,6 +145,9 @@ export class Barra2D {
           ctx.beginPath();
           ctx.ellipse(0, 0, p.w * kx, p.w * ky, 0, 0, Math.PI * 2);
           ctx.fill();
+        } else if (p.kind === 'arena') {
+          ctx.fillStyle = SOLIDOS.arena[p.variant];
+          ctx.fillRect(-p.w * kx, -p.w * ky, p.w * kx * 2, p.w * ky * 2);
         } else if (p.kind === 'dados') {
           ctx.fillStyle = SOLIDOS.dados[p.variant];
           ctx.fillRect(-p.w * kx / 2, -p.h * ky / 2, p.w * kx, p.h * ky);
@@ -159,7 +162,7 @@ export class Barra2D {
         ctx.strokeStyle = '#e8735f';
         ctx.lineWidth = 2.5;
         ctx.beginPath();
-        ctx.arc(cx + o.x * kx, mesaY - o.y * ky, (o.kind === 'canicas' ? o.w : o.w / 2) * kx + 6, 0, Math.PI * 2);
+        ctx.arc(cx + o.x * kx, mesaY - o.y * ky, (o.kind === 'canicas' || o.kind === 'arena' ? o.w : o.w / 2) * kx + 6, 0, Math.PI * 2);
         ctx.stroke();
       }
     }

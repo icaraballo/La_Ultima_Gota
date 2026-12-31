@@ -27,6 +27,7 @@ const infoLiquidos = {
 // Canicas y monedas (v0.7.0): textos aprobados por Iñigo el 10-11-2026.
 const infoSolidos = {
   canicas: { texto: 'Se echan canicas: un toque, una; mantener, un puñado. Son de tamaños distintos, así que a veces caben más y a veces menos, y las de arriba pueden rodar y caerse.', nota: 'Pierde quien tira una fuera del vaso.' },
+  arena: { texto: 'Granos de arena que caen en chorrito y se amontonan en cono, con la punta por encima del resto. Se apelmazan y de vez en cuando resbala un alud por la ladera.', nota: 'Cuidado: la punta manda, no el nivel.' },
   dados: { texto: 'Cubos que se apilan en torres y se apoyan unos en otros. Se asientan distinto que las canicas y las monedas.', nota: 'Pierde quien tira uno fuera del vaso.' },
   monedas: { texto: 'Las ocho monedas de euro, bien gordas. Se quedan cruzadas, dejan huecos y el montón se vuelve inestable, como una torre de bloques.', nota: 'Cuidado: un puñado puede tirar las de arriba.' },
 };
@@ -51,7 +52,7 @@ export const es = {
   elegir: (nombre: string) => `Elegir: ${nombre}`,
   azarTexto: 'Se sortea al empezar la partida.',
   vasos: { cilindro: 'Recto', copa: 'Copa', botella: 'Botella', pecera: 'Pecera', tarta: 'Tarta', chupito: 'Chupito', fuga: 'Con fuga', esmerilado: 'Esmerilado', barril: 'Barril', tubo: 'Tubo', matraz: 'Matraz', aleatorio: 'Azar' },
-  liquidos: { agua: 'Agua', aceite: 'Aceite', cerveza: 'Cerveza', leche: 'Leche al fuego', miel: 'Miel', canicas: 'Canicas', monedas: 'Monedas', dados: 'Dados', aleatorio: 'Azar' },
+  liquidos: { agua: 'Agua', aceite: 'Aceite', cerveza: 'Cerveza', leche: 'Leche al fuego', miel: 'Miel', canicas: 'Canicas', monedas: 'Monedas', dados: 'Dados', arena: 'Arena', aleatorio: 'Azar' },
   vasoAzar: 'Vaso al azar',
   liquidoAzar: 'Qué se echa, al azar',
   empezarAleatorio: 'Empezar en orden aleatorio',
@@ -69,8 +70,8 @@ export const es = {
   cayendo: '…',
 
   eliminado: (nombre: string) => `${nombre} ha dejado caer la última gota`,
-  eliminadoPieza: (nombre: string, pieza: 'canicas' | 'monedas' | 'dados') =>
-    `${nombre} ha echado la última ${pieza === 'canicas' ? 'canica' : pieza === 'dados' ? 'pieza' : 'moneda'}`,
+  eliminadoPieza: (nombre: string, pieza: 'canicas' | 'monedas' | 'dados' | 'arena') =>
+    `${nombre} ha echado ${pieza === 'arena' ? 'el último puñado' : `la última ${pieza === 'canicas' ? 'canica' : pieza === 'dados' ? 'pieza' : 'moneda'}`}`,
   quedan: (n: number) => `Quedan ${n}`,
   /** Frases con humor al eliminar (§7.1): salen al azar, sin repetir la anterior. Aprobadas por
    * Iñigo el 10-11-2026. Sin dígitos y sin comillas (app.ts las pone con «»). */

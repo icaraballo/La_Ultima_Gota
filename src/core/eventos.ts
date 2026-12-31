@@ -7,7 +7,7 @@ import type { Parcel } from './pour';
 
 export type Evento =
   | { tipo: 'gota'; nivel: number }
-  | { tipo: 'pieza'; pieza: 'canicas' | 'monedas' | 'dados'; nivel: number }
+  | { tipo: 'pieza'; pieza: 'canicas' | 'monedas' | 'dados' | 'arena'; nivel: number }
   | { tipo: 'desborde'; piezas: boolean }
   | { tipo: 'ganador' };
 
@@ -38,7 +38,7 @@ export class Observador {
     if (g.glass !== this.vaso) {
       this.vaso = g.glass;
       this.gotas.clear();
-      this.piezas = g.pile?.pieces.length ?? 0;
+      this.piezas = g.pile?.drops ?? 0;
     }
     const ahora = new Set<Parcel>();
     for (const p of g.faucet.inAir) if (p.kind === 'drop') ahora.add(p);
@@ -46,7 +46,8 @@ export class Observador {
     this.gotas = ahora;
 
     if (g.pile) {
-      const n = g.pile.pieces.length;
+      // Con arena un toque son varios granos: un solo sonido por tanda.
+      const n = g.pile.kind === 'arena' ? g.pile.drops : g.pile.pieces.length;
       for (let i = this.piezas; i < n; i++) ev.push({ tipo: 'pieza', pieza: g.pile.kind, nivel });
       this.piezas = n;
     }

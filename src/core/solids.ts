@@ -9,8 +9,8 @@ import type { Vessel } from './vessels';
 // mismas pulsaciones dan la misma partida.
 // Unidades del motor: píxeles del prototipo (el vaso mide 250 de alto), y hacia abajo +y.
 
-export type SolidId = 'canicas' | 'monedas' | 'dados';
-export const SOLID_IDS: SolidId[] = ['canicas', 'monedas', 'dados'];
+export type SolidId = 'canicas' | 'monedas' | 'dados' | 'arena';
+export const SOLID_IDS: SolidId[] = ['canicas', 'monedas', 'dados', 'arena'];
 
 /** Píxeles del motor por unidad de altura relativa del vaso (1 = el borde). */
 export const SOLID_PX_PER_H = 250;
@@ -60,6 +60,8 @@ export class Pile {
   /** El perfil del vaso como polígono (x, y hacia arriba), para saber qué está dentro. */
   private poly: { x: number; y: number }[] = [];
   private calmFor = 0;
+  /** Veces que se ha echado (con arena, cada una son varios granos: el sonido va por tanda). */
+  drops = 0;
   /** La pieza que no pudo salir porque el montón tapaba la boca del grifo. */
   private plugged: Piece | null = null;
   /** Alto de este vaso en px del motor (el chupito es más bajo). */
@@ -70,7 +72,11 @@ export class Pile {
   constructor(readonly kind: SolidId, readonly vessel: Vessel, private rng: Rng, private cfg: Config) {
     const s = cfg.solids;
     this.hPx = SOLID_PX_PER_H * vessel.height;
-    this.engine = Matter.Engine.create({ gravity: { x: 0, y: 1, scale: 0.001 }, positionIterations: 10, velocityIterations: 8 });
+    this.engine = Matter.Engine.create({
+      gravity: { x: 0, y: 1, scale: 0.001 }, positionIterations: 10, velocityIterations: 8,
+      // Con arena son cientos de cuerpos: los quietos se duermen y no cuestan nada.
+      enableSleeping: kind === 'arena',
+    });
     const N = 32;
     const left: { x: number; y: number }[] = [], right: { x: number; y: number }[] = [];
     for (let i = 0; i <= N; i++) {
@@ -112,6 +118,8 @@ export class Pile {
   /** Echa una pieza desde la boca del grifo. */
   drop() {
     const { rng, cfg: { solids: s } } = this;
+    this.drops++;
+    if (this.kind === 'arena') { this.dropSand(); return; }
     const jit = rng.signed() * 0.5;
     let body: Matter.Body;
     let blocked = false;
@@ -159,6 +167,31 @@ export class Pile {
     this.calmFor = 0;
   }
 
+  /** Un chorrito de arena: granos en columna que caen uno tras otro, cada uno con su forma y su giro. */
+  private dropSand() {
+    const { rng, cfg: { solids: s } } = this;
+    const g = this.cfg.sand;
+    for (let i = 0; i < g.clump; i++) {
+      const r = g.grainMin + rng.next() * Math.max(0, g.grainMax - g.grainMin);
+      // Tres granos por fila, en una columna estrecha que cae como un chorrito.
+      const x = ((i % 3) - 1) * 8 + rng.signed() * 2;
+      const sp = this.spawnY(x, r, s.spawnHeight + Math.floor(i / 3) * g.stagger);
+      const body = Matter.Bodies.polygon(x, -sp.y, 5 + Math.floor(rng.next() * 2), r, {
+        restitution: 0, friction: g.friction, frictionStatic: g.frictionStatic, frictionAir: g.frictionAir,
+        density: 0.004, angle: rng.next() * Math.PI, sleepThreshold: 45,
+      });
+      Matter.Body.setVelocity(body, { x: rng.signed() * 0.4, y: 3 });
+      Matter.Body.setAngularVelocity(body, rng.signed() * 0.05);
+      Matter.Composite.add(this.engine.world, body);
+      const nueva: Piece = {
+        kind: 'arena', variant: Math.floor(rng.next() * 4), w: r, h: r, body, x, y: sp.y, angle: -body.angle,
+      };
+      this.pieces.push(nueva);
+      if (sp.blocked && !this.plugged) this.plugged = nueva;
+    }
+    this.calmFor = 0;
+  }
+
   /**
    * Altura (px, hacia arriba) a la que nace una pieza de medio tamaño `half` en `x`: siempre la
    * de la boca del grifo (`height` sobre el fondo, igual para todos los vasos). Si el montón quieto ya llega hasta ahí, la
@@ -172,7 +205,7 @@ export class Pile {
     for (const p of this.pieces) {
       // Solo el montón: una pieza que aún cae (al mantener) no tapona.
       if (p === this.out || p.escaped || p.body.speed > SPAWN_FALLING) continue;
-      const pHalf = p.kind === 'canicas' ? p.w : Math.hypot(p.w, p.h) / 2;
+      const pHalf = p.kind === 'canicas' || p.kind === 'arena' ? p.w : Math.hypot(p.w, p.h) / 2;
       // Algo del montón asoma hasta la boca de la tolva: no sale nada.
       if (Math.abs(p.x) < MOUTH_HALF && p.y + pHalf > this.cfg.solids.mouthHeight) tapado = true;
       if (Math.abs(p.x - x) >= half + pHalf) continue;
@@ -210,6 +243,9 @@ export class Pile {
   /** Por debajo del borde y fuera del perfil del vaso: se ha salido. */
   private isOutside(p: Piece) {
     if (p.y > this.hPx - 6) return false;
+    // Un grano de arena apretado contra el fondo o la pared se hunde medio píxel en ellos al resolver el
+    // choque: no es que se haya salido. Se le da 3 px de margen (sin esto, el 75 % de las rondas las perdía el asiento 1).
+    if (p.kind === 'arena') return !this.inside(p.x - Math.sign(p.x) * 3, Math.max(p.y, 0));
     return !this.inside(p.x, p.y);
   }
 

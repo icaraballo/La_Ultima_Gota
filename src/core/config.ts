@@ -81,6 +81,10 @@ export const config = {
     calmSpeed: 0.05, calmTime: 0.6, maxSettle: 10,
   },
 
+  /** Arena (boceto 31-12-2026): granos de polígono, mucho roce y nada de rebote, para que hagan cono y se
+   * apelmacen. Cada toque (o cada `solids.interval` mantenido) echa un chorrito de `clump` granos en columna. */
+  sand: { grainMin: 3, grainMax: 4.6, clump: 30, stagger: 5.5, friction: 0.9, frictionStatic: 1.2, frictionAir: 0.012 },
+
   /**
    * Tamaño de las monedas en los vasos que no usan `solids.coinScale` (v0.15.0). La botella va al
    * revés que los demás: las monedas grandes se atascan en el cuello y la ronda se acaba enseguida

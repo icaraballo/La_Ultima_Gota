@@ -423,9 +423,9 @@ describe('contenido: vasos, líquidos y espuma', () => {
     expect(`${g.vesselId}:${g.contentId}`).not.toBe(anterior);
   });
 
-  // 48 partidas enteras (con física en las de piezas): tarda unos 5 s, el tope de serie, y
-  // fallaba con el ordenador ocupado.
-  it('las 48 combinaciones se juegan hasta un ganador', () => {
+  // Todas las combinaciones de vaso y contenido, partidas enteras (con física en las de piezas; la arena, con
+  // cientos de granos, es la que más tarda): tope de 120 s, porque fallaba con el ordenador ocupado.
+  it('todas las combinaciones se juegan hasta un ganador', () => {
     for (const vessel of VESSEL_IDS) {
       for (const liquid of CONTENT_IDS) {
         const g = new Game(['A', 'B', 'C'], { seed: 5, vessel, content: liquid }, rapido);
@@ -438,7 +438,7 @@ describe('contenido: vasos, líquidos y espuma', () => {
         expect(g.winner, `${liquid} en ${vessel}`).not.toBeNull();
       }
     }
-  }, 30_000);
+  }, 120_000);
 });
 
 describe('canicas y monedas', () => {
@@ -875,5 +875,29 @@ describe('tapón en la boca del grifo (v0.17.12)', () => {
     p.drop();
     p.drop();
     expect(p.out).toBeNull();
+  });
+});
+
+describe('arena (boceto aprobado 31-12-2026)', () => {
+  const dt = 1 / 60;
+  it('un toque echa un chorrito de granos y los primeros toques no eliminan a nadie', () => {
+    const g = new Game(['A', 'B', 'C', 'D'], { seed: 5, vessel: 'cilindro', content: 'arena' });
+    for (let t = 1; t <= 10; t++) {
+      g.ready();
+      g.press(); g.step(dt); g.release();
+      for (let i = 0; i < 1200 && g.phase === 'echando'; i++) g.step(dt);
+      expect(g.phase).toBe('turno');
+      expect(g.pile!.pieces.length).toBe(t * config.sand.clump);
+      expect(g.pile!.out).toBeNull();
+    }
+  });
+
+  it('el montón se queda quieto y por debajo de la boca del grifo con pocos toques', () => {
+    const g = new Game(['A', 'B'], { seed: 9, vessel: 'cilindro', content: 'arena' });
+    for (let t = 0; t < 6; t++) {
+      g.ready(); g.press(); g.step(dt); g.release();
+      for (let i = 0; i < 1200 && g.phase === 'echando'; i++) g.step(dt);
+    }
+    expect(g.pile!.fill.height).toBeLessThan(0.6);
   });
 });

@@ -62,7 +62,7 @@ export class Sonido {
     if (!this.activo || !this.ctx) return;
     switch (ev.tipo) {
       case 'gota': return this.plic(ev.nivel);
-      case 'pieza': return ev.pieza === 'canicas' ? this.canica() : this.moneda();
+      case 'pieza': return ev.pieza === 'canicas' ? this.canica() : ev.pieza === 'arena' ? this.arena() : this.moneda();
       case 'desborde': return this.desborde(ev.piezas);
       case 'ganador': return this.fanfarria();
     }
@@ -94,6 +94,11 @@ export class Sonido {
   private canica() {
     this.tono(2600 + Math.random() * 600, 'triangle', 0.18, 0.05);
     this.golpe(0.04, 3000, 0.25);
+  }
+
+  /** Arena: un chorrito de granos, ruido suave y largo. */
+  private arena() {
+    this.golpe(0.22, 2400, 0.16);
   }
 
   /** Moneda: tintineo metálico (dos parciales que no casan). */

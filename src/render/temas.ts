@@ -126,9 +126,10 @@ export const SOLIDOS = {
     { cuerpo: '#B9C0C6', aro: '#D9A63C' },
     { cuerpo: '#D9A63C', aro: '#B9C0C6' },
   ] as { cuerpo: string; aro?: string }[],
+  arena: ['#D8B274', '#C9A25F', '#E3C48A', '#B38F52'],
   dados: ['#F4EFE6', '#E4573D', '#2F8FD8', '#F2B632', '#39A86B', '#3A3A3A'],
   /** Puntos de los botones de la pantalla de jugadores. */
-  punto: { canicas: '#E4573D', monedas: '#D9A63C', dados: '#F4EFE6' },
+  punto: { canicas: '#E4573D', monedas: '#D9A63C', dados: '#F4EFE6', arena: '#D8B274' },
 };
 
 const K_TEMA = 'ultima-gota:tema';

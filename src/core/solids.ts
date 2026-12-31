@@ -21,7 +21,7 @@ const G = 10; // 1000 px/s²
 const WALL = 12;
 const PLATES = 24;
 /** Lados del prisma con el que chocan las monedas. */
-const COIN_SIDES = 10;
+const COIN_SIDES = 8;
 /** Por encima de esta velocidad (px/s) una pieza va cayendo, no es montón. */
 const FALLING = 60;
 /** Una pieza que se aparta más de esto (px) en `calmTime` aún se mueve. */
@@ -111,6 +111,7 @@ export class Pile {
   /** Piezas de esta tanda que aún no han salido de la tolva. */
   private queue = 0;
   private plugged: Piece | null = null;
+  private leakWait = 0;
   /** Alto de este vaso en px del motor (el chupito es más bajo). */
   private readonly hPx: number;
   /** Alturas (px) entre las que la pared tiene el agujero, o null. */
@@ -217,13 +218,13 @@ export class Pile {
     } else {
       variant = Math.floor(rng.next() * COINS.length);
       w = COINS[variant].d * s.coinScale * scale;
-      h = Math.max(4, COINS[variant].t * s.coinScale * scale * 1.6);
+      h = Math.max(4, COINS[variant].t * s.coinScale * scale * (this.cfg.coinFat[this.vessel.id] ?? 1.6));
       shape = coinShape(w / 2 * U, h * U);
     }
     const body = new CANNON.Body({
       mass: 1, shape, position: new CANNON.Vec3((this.aimX + rng.signed() * 2) * U, y * U, (this.aimZ + rng.signed() * 2) * U),
       velocity: new CANNON.Vec3(0, -1.2, 0), linearDamping: 0.05, angularDamping: kind === 'canicas' ? 0.3 : 0.2,
-      allowSleep: true, sleepSpeedLimit: s.calmSpeed * U, sleepTimeLimit: 0.4,
+      allowSleep: true, sleepSpeedLimit: s.sleepSpeed, sleepTimeLimit: 0.4,
     });
     // Las monedas salen casi de canto, como de una ranura: planas y anchas no cabrían por el cuello.
     if (kind === 'monedas') body.quaternion.setFromEuler(Math.PI / 2 + rng.signed() * 0.35, rng.next() * Math.PI, 0, 'YXZ');
@@ -252,9 +253,31 @@ export class Pile {
       && Math.hypot(p.x - this.aimX, p.z - this.aimZ) < MOUTH_R && p.y + this.half(p) > this.cfg.solids.mouthHeight);
   }
 
+  /** Vaso con fuga: las piezas se traban entre sí y ninguna saldría sola. Se empuja hacia fuera a la que está
+   * delante del agujero y cabe, como mucho una cada `piecePause` s. */
+  private leak(dt: number) {
+    const { height, sizePx, piecePause } = this.cfg.leak;
+    this.leakWait -= dt;
+    if (this.leakWait > 0 || this.out) return;
+    const y = height * this.hPx, r = this.radius(y), cx = Math.cos(HOLE), cz = Math.sin(HOLE);
+    for (const p of this.pieces) {
+      const m = this.half(p);
+      if (p.escaped || m > sizePx / 2 - 3) continue;
+      if (Math.abs(p.y - y) > sizePx / 2 - m / 2 || Math.hypot(p.x - cx * r, p.z - cz * r) > m + 12) continue;
+      p.body.wakeUp();
+      p.body.velocity.set(cx * 1.6, 0.25, cz * 1.6);
+      if (Math.hypot(p.x, p.z) > r - 2) {
+        this.leakWait = piecePause; // ya está en el hueco: sale, y las de encima se quedan sin apoyo
+        for (const q of this.pieces) if (q.y > p.y - m && Math.hypot(q.x - p.x, q.z - p.z) < 60) q.body.wakeUp();
+      }
+      return;
+    }
+  }
+
   /** Avanza dt segundos. */
   step(dt: number) {
     this.release();
+    if (this.holeBand) this.leak(dt);
     this.world.step(dt);
     if (this.plugged && !this.out) this.out = this.plugged;
     let calm = this.queue === 0;

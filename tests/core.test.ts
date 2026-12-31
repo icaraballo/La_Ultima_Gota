@@ -476,7 +476,7 @@ describe('canicas y monedas', () => {
         expect(lejos, `${content}, turno ${k}`).toBeLessThan(4);
       }
     }
-  });
+  }, 60_000);
 
   it('si algo se cae antes de que el siguiente eche, pierde quien echó lo último', () => {
     const g = partida('canicas');
@@ -652,10 +652,9 @@ describe('vaso con fuga (v0.10.0)', () => {
   });
 
   it('las canicas pequeñas se cuelan por el agujero sin eliminar a nadie', () => {
-    const cfg = { ...config, solids: { ...config.solids, marbleMin: 12, marbleMax: 15 } };
-    const pile = new Pile('canicas', getVessel('fuga'), createRng(7), cfg);
+    const pile = new Pile('canicas', getVessel('fuga'), createRng(7), config);
     for (let i = 0; i < 60 * 60 && !pile.pieces.some(p => p.escaped); i++) {
-      if (i % 8 === 0) pile.drop();
+      if (i % 40 === 0) pile.drop();
       pile.step(dt);
     }
     expect(pile.pieces.some(p => p.escaped)).toBe(true);

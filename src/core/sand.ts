@@ -136,8 +136,10 @@ export class Sand implements SandView {
     while (this.table.length > this.cfg.sand.tableKept) this.table.shift();
     this.falling = this.falling.filter(g => g.n >= 0 && !(g.fuera && g.y <= TABLE_Y + 3) && !mesa.includes(g));
 
-    const mueve = this.active && this.slide();
-    this.active = mueve;
+    const paso = this.active ? this.slide() : 0;
+    this.active = paso > 0.05;
+    // Por la fuga siempre se mueve algo: solo cuenta lo que resbala de verdad, o el turno no acabaría.
+    const mueve = paso > (this.vessel.leaks ? 0.8 : 0.05);
     if (juzgar) this.judge(dt);
     if (this.out) this.pourOver();
     this.calmFor = cae || mueve ? 0 : this.calmFor + dt;
@@ -156,10 +158,10 @@ export class Sand implements SandView {
     this.version++;
   }
 
-  /** Lo que pasa de la ladera que aguanta resbala a la celda de al lado. True si algo se ha movido. */
+  /** Lo que pasa de la ladera que aguanta resbala a la celda de al lado. Da lo que más se ha movido (px). */
   private slide() {
     const { top, floor, ceil, inside } = this, N = SAND_N, m1 = this.cfg.sand.slope * this.cell;
-    let mueve = false;
+    let mayor = 0;
     for (let vez = 0; vez < 5; vez++) for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
       const k = j * N + i;
       if (!inside[k]) continue;
@@ -174,11 +176,11 @@ export class Sand implements SandView {
         const pasa = Math.min((Math.abs(d) - m) * 0.25, top[alta] - floor[alta], ceil[baja] - top[baja]);
         if (pasa <= 0.001) continue;
         top[alta] -= pasa; top[baja] += pasa;
-        if (pasa > 0.05) mueve = true;
+        if (vez === 4 && pasa > mayor) mayor = pasa;
       }
     }
     this.version++;
-    return mueve;
+    return mayor;
   }
 
   /** Rebosa por el borde o tapa la boca del grifo, un cuarto de segundo seguido. */

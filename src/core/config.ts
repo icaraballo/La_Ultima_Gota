@@ -74,17 +74,21 @@ export const config = {
     marbleSpawnHeight: 345,
     /** Altura de la boca de la tolva (250 del vaso recto + 56): si el montón llega ahí, taponas y pierdes. */
     mouthHeight: 306,
-    calmSpeed: 8, calmTime: 0.4, maxSettle: 8,
+    /** sleepSpeed: por debajo de esto (en centésimas y rad/s) una pieza posada se duerme y deja de costar. */
+    calmSpeed: 8, sleepSpeed: 0.2, calmTime: 0.4, maxSettle: 8,
   },
   /** Tamaño de las piezas en cada vaso (×) y piezas por toque; lo que no está, 1. */
   solidScale: {
-    canicas: { copa: 0.85, botella: 0.68, pecera: 0.95, tarta: 0.95, chupito: 0.6, fuga: 0.72, barril: 0.95, tubo: 0.75, matraz: 0.6 },
-    monedas: { copa: 0.85, botella: 0.5, pecera: 0.8, tarta: 0.85, chupito: 0.65, barril: 0.95, tubo: 0.7, matraz: 0.42 },
-    dados: { copa: 0.85, botella: 0.56, pecera: 0.85, tarta: 0.85, chupito: 0.6, barril: 0.95, tubo: 0.7, matraz: 0.46 },
+    canicas: { copa: 0.85, botella: 0.68, pecera: 1, tarta: 0.95, chupito: 0.6, fuga: 0.72, barril: 0.95, tubo: 0.66, matraz: 0.6 },
+    monedas: { copa: 0.78, botella: 0.52, pecera: 0.9, tarta: 0.95, chupito: 0.78, barril: 0.95, tubo: 0.63, matraz: 0.41 },
+    dados: { copa: 0.78, botella: 0.56, pecera: 0.9, tarta: 0.85, chupito: 0.6, barril: 0.88, tubo: 0.61, matraz: 0.48 },
   } as Record<'canicas' | 'monedas' | 'dados', Record<string, number>>,
+  /** Grosor de las monedas (×; el real es 1). Más gordas donde el cuello las obliga a ser pequeñas: si no,
+   * hacían falta más de 150 para llenar la botella. */
+  coinFat: { botella: 3.8, matraz: 3.6 } as Record<string, number>,
   solidCount: {
     canicas: { botella: 2, matraz: 2, fuga: 3 },
-    monedas: { cilindro: 2, copa: 2, botella: 3, pecera: 2, tarta: 2, fuga: 2, esmerilado: 2, barril: 2, tubo: 2, matraz: 3 },
+    monedas: { cilindro: 2, copa: 2, botella: 4, pecera: 3, tarta: 2, fuga: 2, esmerilado: 2, barril: 2, tubo: 2, matraz: 3 },
     dados: { botella: 3, matraz: 3 },
   } as Record<'canicas' | 'monedas' | 'dados', Record<string, number>>,
 
@@ -113,10 +117,10 @@ export const config = {
    * Vaso con fuga: agujero a `height` (1 = borde). Es un agujero, así que se escapa `rate` por segundo
    * (volumen de vaso recto; 0,002 tras simular: a 0,006 el prudente tardaba 145 vueltas) siempre: en el pase del móvil y mientras se echa, apretando o no, sin tope y
    * nunca por debajo del agujero (31-12-2026; antes había un tope por pase). Con piezas, `sizePx` es el
-   * hueco en la pared (px del motor): caben las canicas pequeñas y alguna moneda; las que salen por ahí
-   * no eliminan.
+   * hueco en la pared (px del motor): caben las canicas pequeñas (monedas y dados, no), una cada `piecePause` s
+   * como mucho; las que salen por ahí no eliminan.
    */
-  leak: { height: 0.45, rate: 0.002, sizePx: 44 },
+  leak: { height: 0.45, rate: 0.002, sizePx: 44, piecePause: 5 },
 
   /**
    * Esmerilado (v0.16.0, decisión de Iñigo del 26-10-2026; sustituye al desvío de la v0.11.0):

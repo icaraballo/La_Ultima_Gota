@@ -768,6 +768,8 @@ export function startApp(root: HTMLElement) {
   let last = performance.now();
   let acc = 0;
   let errorVisto = false;
+  /** «Pásale el móvil» y el final tapan el vaso entero: dibujarlo ahí solo gasta batería. */
+  const tapado = () => !capa.hidden && !capa.classList.contains('con-vaso') && !capa.classList.contains('desborde');
   function frame(nowMs: number) {
     try {
       acc += Math.min(0.25, (nowMs - last) / 1000);
@@ -806,7 +808,7 @@ export function startApp(root: HTMLElement) {
             capa.querySelector<HTMLElement>('#otra-vez')?.removeAttribute('hidden');
           }
           vista.draw(repeticion(t), repeDesde + t * REPETICION.velocidad);
-        } else vista.draw(game, now);
+        } else if (!tapado()) vista.draw(game, now);
         debug.update(game);
       } else if (demo) {
         // La intro: la escena de demostración, sin sonido ni vibración.

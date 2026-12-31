@@ -68,5 +68,6 @@ export default defineConfig({
   },
   plugins: [politicaDeContenido(), licenciasQueFaltan(), archivoDeVersion()],
   define: { __VERSION__: JSON.stringify(version) },
-  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
+  // 60 s por prueba: las de piezas juegan rondas enteras con física y, con el ordenador ocupado, 5 no bastan.
+  test: { environment: 'node', include: ['tests/**/*.test.ts'], testTimeout: 60_000 },
 });

@@ -29,6 +29,23 @@ const az = (n: number, k: number) => {
   return q - Math.floor(q);
 };
 
+/** Sitios de los granos de la piel de un vaso. */
+interface Skin {
+  vessel: Vessel;
+  n: number;
+  /** Matriz (16) y color (3) de cada uno. */
+  mat: Float32Array;
+  col: Float32Array;
+  /** La celda de la arena que decide si se ve. */
+  cell: Uint16Array;
+  /** Lo que baja respecto a la superficie; 0 = pegado al cristal, no se mueve. */
+  dy: Float32Array;
+  y: Float32Array;
+  /** Distancia al eje, y radio del vaso a cada altura (px). */
+  r: Float32Array;
+  rad: Float32Array;
+}
+
 export class Piezas3D {
   readonly grupo = new THREE.Group();
   private marbles: THREE.InstancedMesh;
@@ -49,6 +66,9 @@ export class Piezas3D {
   private lastTop: Float32Array | null = null;
   private lastVersion = -1;
   private lastSandAt = 0;
+  private skin: Skin | null = null;
+  /** Los colores de la arena ya leídos: leer «#D8B274» en cada grano cuesta. */
+  private sandColors = SOLIDOS.arena.map(c => new THREE.Color(c));
 
   constructor(body: THREE.Material, ink: THREE.Material) {
     const mk = (geo: THREE.BufferGeometry, mat: THREE.Material, max: number, color = true) => {
@@ -134,6 +154,55 @@ export class Piezas3D {
     this.set(this.sand, 0); this.set(this.loose, 0);
   }
 
+  /** Los sitios donde puede haber un grano a la vista en este vaso: su giro, su tamaño y su color no cambian,
+   * así que se calculan una vez. Al caer arena solo se mira cuáles se ven y a qué altura (rehacerlos
+   * enteros costaba 13 ms en el PC). */
+  private skinOf(s: SandView, vessel: Vessel): Skin {
+    if (this.skin?.vessel === vessel) return this.skin;
+    const { o } = this;
+    const N = SAND_N, half = N * s.cell / 2, hPx = SOLID_PX_PER_H * vessel.height;
+    const radio = (y: number) => vessel.radius(Math.min(1, Math.max(0, y / hPx))) * SOLID_PX_RADIUS;
+    const mat: number[] = [], col: number[] = [], cell: number[] = [], dy: number[] = [], ys: number[] = [], rs: number[] = [];
+    const pon = (x: number, y: number, z: number, h: number, t: number, c: number, d: number) => {
+      o.position.set(x * K, y * K, z * K);
+      o.rotation.set(az(h, 4) * 3, az(h, 5) * 3, az(h, 6) * 3);
+      o.scale.setScalar(t);
+      o.updateMatrix();
+      mat.push(...o.matrix.elements);
+      this.color.set(SOLIDOS.arena[Math.floor(az(h, 7) * 4)]);
+      col.push(this.color.r, this.color.g, this.color.b);
+      cell.push(c); dy.push(d); ys.push(y); rs.push(Math.hypot(x, z));
+    };
+    // Por arriba: dos capas de granos por celda, que suben y bajan con la arena.
+    for (let k = 0; k < N * N; k++) {
+      if (!s.inside[k]) continue;
+      for (let c = 0; c < 2; c++) {
+        const h = k + c * 5000;
+        pon(-half + (k % N + az(h, 1)) * s.cell, 0, -half + (Math.floor(k / N) + az(h, 2)) * s.cell, h, 0.052, k, -1.2 - c * 2.5);
+      }
+    }
+    // Junto al cristal: anillos quietos, que se ven si la arena llega a su altura en ese lado.
+    const at = (x: number, z: number) => {
+      const f = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v + half) / s.cell)));
+      return f(z) * N + f(x);
+    };
+    for (let y = 2, fila = 0; y < hPx + 4; y += 5.2, fila++) {
+      const r = radio(y) - 3, vueltas = Math.max(6, Math.ceil(2 * Math.PI * r / 5.6));
+      if (r < 2) continue;
+      for (let i = 0; i < vueltas; i++) {
+        const a = (i + (fila % 2) / 2) / vueltas * 2 * Math.PI, h = 20000 + fila * 100 + i;
+        const x = Math.cos(a) * r, z = Math.sin(a) * r;
+        pon(x, y + (az(h, 1) - 0.5) * 3.5, z, h, 0.056, at(x * 0.95, z * 0.95), 0);
+        ys[ys.length - 1] = y;
+      }
+    }
+    const rad = Float32Array.from({ length: Math.ceil(hPx) + 80 }, (_, y) => radio(y));
+    return this.skin = {
+      vessel, n: cell.length, mat: Float32Array.from(mat), col: Float32Array.from(col), cell: Uint16Array.from(cell),
+      dy: Float32Array.from(dy), y: Float32Array.from(ys), r: Float32Array.from(rs), rad,
+    };
+  }
+
   private drawSand(s: SandView, vessel: Vessel, now: number) {
     const { o } = this;
     for (const m of this.all) if (m !== this.sand && m !== this.loose) this.set(m, 0);
@@ -145,7 +214,7 @@ export class Piezas3D {
       o.scale.setScalar(0.05);
       o.updateMatrix();
       this.loose.setMatrixAt(nl, o.matrix);
-      this.loose.setColorAt(nl++, this.color.set(SOLIDOS.arena[g.n % 4]));
+      this.loose.setColorAt(nl++, this.sandColors[g.n % 4]);
     }
     this.set(this.loose, nl);
 
@@ -155,39 +224,18 @@ export class Piezas3D {
     this.lastTop = s.top;
     this.lastVersion = s.version;
     this.lastSandAt = now;
+    const p = this.skinOf(s, vessel);
+    const mat = this.sand.instanceMatrix.array as Float32Array, col = this.sand.instanceColor!.array as Float32Array;
     let n = 0;
-    const pon = (x: number, y: number, z: number, h: number, t: number) => {
-      if (n >= MAX_SAND) return;
-      o.position.set(x * K, y * K, z * K);
-      o.rotation.set(az(h, 4) * 3, az(h, 5) * 3, az(h, 6) * 3);
-      o.scale.setScalar(t);
-      o.updateMatrix();
-      this.sand.setMatrixAt(n, o.matrix);
-      this.sand.setColorAt(n++, this.color.set(SOLIDOS.arena[Math.floor(az(h, 7) * 4)]));
-    };
-    const N = SAND_N, half = N * s.cell / 2, hPx = SOLID_PX_PER_H * vessel.height;
-    const rad = (y: number) => vessel.radius(Math.min(1, Math.max(0, y / hPx))) * SOLID_PX_RADIUS;
-    for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
-      const k = j * N + i;
-      if (!s.inside[k] || s.top[k] - s.floor[k] < 0.5) continue;
-      for (let c = 0; c < 2; c++) {
-        const h = k + c * 5000, y = s.top[k] - 1.2 - c * 2.5;
-        const x = -half + (i + az(h, 1)) * s.cell, z = -half + (j + az(h, 2)) * s.cell;
-        if (Math.hypot(x, z) < rad(y) - 2) pon(x, y, z, h, 0.052);
-      }
-    }
-    const at = (x: number, z: number) => {
-      const f = (v: number) => Math.max(0, Math.min(N - 1, Math.floor((v + half) / s.cell)));
-      return s.top[f(z) * N + f(x)];
-    };
-    for (let y = 2, fila = 0; y < hPx + 4; y += 5.2, fila++) {
-      const r = rad(y) - 3, vueltas = Math.max(6, Math.ceil(2 * Math.PI * r / 5.6));
-      if (r < 2) continue;
-      for (let i = 0; i < vueltas; i++) {
-        const a = (i + (fila % 2) / 2) / vueltas * 2 * Math.PI, h = 20000 + fila * 100 + i;
-        const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        if (at(x * 0.95, z * 0.95) > y) pon(x, y + (az(h, 1) - 0.5) * 3.5, z, h, 0.056);
-      }
+    for (let k = 0; k < p.n && n < MAX_SAND; k++) {
+      const top = s.top[p.cell[k]];
+      const y = p.dy[k] === 0 ? p.mat[k * 16 + 13] : (top + p.dy[k]) * K;
+      if (p.dy[k] === 0 ? top <= p.y[k] : top - s.floor[p.cell[k]] < 0.5 || p.r[k] >= p.rad[Math.max(0, Math.min(p.rad.length - 1, Math.round(top + p.dy[k])))] - 2) continue;
+      const a = k * 16, b = n * 16;
+      for (let q = 0; q < 16; q++) mat[b + q] = p.mat[a + q];
+      mat[b + 13] = y;
+      col[n * 3] = p.col[k * 3]; col[n * 3 + 1] = p.col[k * 3 + 1]; col[n * 3 + 2] = p.col[k * 3 + 2];
+      n++;
     }
     this.set(this.sand, n);
   }

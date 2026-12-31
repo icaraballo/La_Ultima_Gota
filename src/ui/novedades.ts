@@ -7,16 +7,14 @@
 // que contar. tests/novedades.test.ts comprueba que la versión de package.json tiene su entrada.
 
 export const NOVEDADES: Record<string, string[]> = {
+  // Quien se salta versiones las ve todas juntas: aquí solo lo de cada una, y corto.
   '0.19.0': [
     '+ Ahora mueves el vaso: arrástralo a los lados, adelante o atrás. Con canicas, monedas, dados y arena, eliges dónde cae.',
-    '+ Botón «Ver en 3D» entre turnos: gira el vaso y míralo desde arriba.',
-    '~ Las piezas y la arena llenan el vaso entero, con fondo de verdad.',
-    '~ En los vasos de cuello estrecho las piezas son más pequeñas y cada toque echa varias.',
+    '+ Botón «3D»: gira el vaso y míralo desde arriba.',
+    '~ Las canicas, las monedas y los dados llenan el vaso entero, con fondo de verdad.',
   ],
   '0.18.1': [
     '+ En el vaso con fuga, la arena también se escapa por el agujero, grano a grano.',
-    '~ El puñado de arena es más pequeño en los vasos pequeños: ya no se acaban en dos turnos.',
-    '~ Con arena en el matraz, el tubo y otros vasos ya no se pierde sin motivo.',
   ],
   '0.18.0': [
     '+ Tres vasos nuevos: el barril, el tubo y el matraz.',

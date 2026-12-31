@@ -583,9 +583,9 @@ export function startApp(root: HTMLElement) {
     capa.className = 'capa ' + g.phase;
     if (g.phase === 'turno') zonaUsada = null; // el texto cambia si la ronda pasa a piezas
     if (g.phase === 'turno') {
-      // Vaso con fuga y líquido (v0.15.1): el líquido se escapa mientras se pasa el móvil, así que
+      // Vaso con fuga y líquido (v0.15.1) o arena: se escapa mientras se pasa el móvil, así que
       // la pantalla deja ver el vaso detrás y lo de pasar el móvil va en una tarjeta abajo.
-      const conVaso = g.glass.vessel.leaks && !g.pile;
+      const conVaso = g.glass.vessel.leaks && (!g.pile || g.contentId === 'arena');
       capa.classList.toggle('con-vaso', conVaso);
       const dentro = `
         <p class="pequeno">${t.pasaElMovil}</p>

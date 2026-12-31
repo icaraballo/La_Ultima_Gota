@@ -15,7 +15,7 @@ const infoVasos = {
   chupito: { texto: 'Pequeño y bajo: se llena en una vuelta, a veces ni eso.', nota: 'Para una rápida.' },
   // Esmerilado: aprobado por Iñigo el 26-10-2026 (escarcha y manchas, v0.16.0).
   esmerilado: { texto: 'Cristal esmerilado, con manchas que cambian cada ronda. El nivel se intuye, pero no se lee hasta que llega arriba.', nota: 'Fíate del oído.' },
-  fuga: { texto: 'Tiene un agujero a media altura. Mientras os pasáis el móvil el líquido se va escapando, pero solo un poco cada vez y nunca por debajo del agujero. Las canicas pequeñas y alguna moneda también se cuelan.', nota: 'Cuidado: no te fíes de que baje.' },
+  fuga: { texto: 'Tiene un agujero a media altura. El líquido y la arena se escapan siempre, despacio y nunca por debajo del agujero. Las canicas pequeñas y alguna moneda también se cuelan.', nota: 'Cuidado: no te fíes de que baje.' },
 };
 const infoLiquidos = {
   agua: { texto: 'La de referencia. Corta casi en seco al soltar y se abomba un poco sobre el borde antes de rebosar.', nota: '' },

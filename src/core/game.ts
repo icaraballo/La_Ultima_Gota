@@ -243,6 +243,8 @@ export class Game {
     if (pile) {
       // Entre turnos el montón se queda quieto: solo se mueve mientras alguien echa (y al caer).
       if (this.phase === 'echando' || this.phase === 'desborde') pile.step(dt);
+      // Salvo la arena en el vaso con fuga: se escapa siempre, también en el pase del móvil.
+      else if (this.phase === 'turno' && pile.kind === 'arena' && pile.vessel.leaks) pile.step(dt, false);
     } else {
       const arrived = this.faucet.step(dt);
       this.glass.step(dt);

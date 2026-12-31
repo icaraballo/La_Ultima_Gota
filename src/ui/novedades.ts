@@ -7,6 +7,11 @@
 // que contar. tests/novedades.test.ts comprueba que la versión de package.json tiene su entrada.
 
 export const NOVEDADES: Record<string, string[]> = {
+  '0.18.1': [
+    '+ En el vaso con fuga, la arena también se escapa por el agujero, grano a grano.',
+    '~ El puñado de arena es más pequeño en los vasos pequeños: ya no se acaban en dos turnos.',
+    '~ Con arena en el matraz, el tubo y otros vasos ya no se pierde sin motivo.',
+  ],
   '0.18.0': [
     '+ Tres vasos nuevos: el barril, el tubo y el matraz.',
     '+ Dos cosas nuevas que echar: la miel, que cae despacio y hace un montículo, y los dados, que se apilan en torres.',

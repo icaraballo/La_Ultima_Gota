@@ -83,7 +83,16 @@ export const config = {
 
   /** Arena (boceto 31-12-2026): granos de polígono, mucho roce y nada de rebote, para que hagan cono y se
    * apelmacen. Cada toque (o cada `solids.interval` mantenido) echa un chorrito de `clump` granos en columna. */
-  sand: { grainMin: 3, grainMax: 4.6, clump: 30, stagger: 5.5, friction: 0.9, frictionStatic: 1.2, frictionAir: 0.012 },
+  sand: { grainMin: 3, grainMax: 4.6, clump: 30, stagger: 5.5, friction: 0.9, frictionStatic: 1.2, frictionAir: 0.012,
+    /** Vaso con fuga: granos por segundo que salen por el agujero, siempre (como el líquido), mientras haya arena a esa altura. */
+    leakRate: 1,
+    /** Los granos escapados que se quedan en la mesa como mucho: al pasar, desaparece el más antiguo. */
+    leakKept: 60,
+  },
+
+  /** Granos por puñado en los vasos que no usan `sand.clump`: en los pequeños, 30 llenan demasiado deprisa.
+   * En el de fuga, 36 para compensar lo que se escapa. Simulado el 31-12-2026: aleatorio, de 3,0 a 3,7 vueltas. */
+  sandClumpByVessel: { chupito: 10, tubo: 15, matraz: 15, copa: 20, botella: 24, tarta: 26, fuga: 36 } as Record<string, number>,
 
   /**
    * Tamaño de las monedas en los vasos que no usan `solids.coinScale` (v0.15.0). La botella va al

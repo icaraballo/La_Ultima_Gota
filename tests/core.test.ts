@@ -421,7 +421,7 @@ describe('contenido: vasos, líquidos y espuma', () => {
     pourToOverflow(g);
     g.continue(true);
     expect(`${g.vesselId}:${g.contentId}`).not.toBe(anterior);
-  });
+  }, 30_000); // pueden tocar rondas con arena: con el ordenador ocupado pasaba de los 5 s
 
   // Todas las combinaciones de vaso y contenido, partidas enteras (con física en las de piezas; la arena, con
   // cientos de granos, es la que más tarda): tope de 120 s, porque fallaba con el ordenador ocupado.
@@ -900,4 +900,36 @@ describe('arena (boceto aprobado 31-12-2026)', () => {
     }
     expect(g.pile!.fill.height).toBeLessThan(0.6);
   });
+
+  // Hundirse un poco en el cristal no es salirse: en el matraz perdía alguien casi siempre en la primera vuelta.
+  it.each(['matraz', 'tubo', 'chupito', 'copa', 'botella', 'tarta'] as const)('%s: los primeros puñados no eliminan a nadie', vessel => {
+    for (let seed = 1; seed <= 3; seed++) {
+      const g = new Game(['A', 'B', 'C', 'D'], { seed, vessel, content: 'arena' });
+      for (let t = 1; t <= 8; t++) {
+        g.ready(); g.press(); g.step(dt); g.release();
+        for (let i = 0; i < 1200 && g.phase === 'echando'; i++) g.step(dt);
+        expect(g.phase, `semilla ${seed}, turno ${t}`).toBe('turno');
+      }
+      expect(g.pile!.pieces.length).toBe(8 * config.sandClumpByVessel[vessel]);
+    }
+  }, 60_000);
+
+  it('fuga: la arena sale por el agujero, también en el pase del móvil, y no elimina a nadie', () => {
+    const g = new Game(['A', 'B'], { seed: 4, vessel: 'fuga', content: 'arena' });
+    const fuera = () => g.pile!.pieces.filter(p => p.escaped).length;
+    const puñado = () => {
+      g.ready(); g.press(); g.step(dt); g.release();
+      for (let i = 0; i < 1200 && g.phase === 'echando'; i++) g.step(dt);
+    };
+    puñado();
+    expect(fuera()).toBe(0); // aún no llega al agujero
+    for (let t = 0; t < 27; t++) puñado();
+    expect(fuera()).toBeGreaterThan(0);
+    const dentro = () => g.pile!.pieces.filter(p => !p.escaped).length; // los de fuera tienen tope (leakKept)
+    const antes = dentro();
+    for (let i = 0; i < 60 * 5; i++) g.step(dt);
+    expect(g.phase).toBe('turno');
+    expect(dentro()).toBeLessThan(antes - 4);
+    expect(g.pile!.out).toBeNull();
+  }, 60_000);
 });

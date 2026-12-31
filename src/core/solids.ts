@@ -25,6 +25,8 @@ const SUBSTEPS = 2;
 const SPAWN_GAP = 2;
 /** Por encima de esta velocidad (px por paso del motor) una pieza va cayendo, no es montón. */
 const SPAWN_FALLING = 1;
+/** Vaso con fuga: por encima de esta velocidad (px por paso del motor) un grano cae o rueda en alud. */
+const SAND_FALLING = 0.6;
 /** Medio ancho (px) de la boca de la tolva: lo que está más a un lado no la tapona. */
 const MOUTH_HALF = 28;
 
@@ -60,6 +62,8 @@ export class Pile {
   /** El perfil del vaso como polígono (x, y hacia arriba), para saber qué está dentro. */
   private poly: { x: number; y: number }[] = [];
   private calmFor = 0;
+  /** Fuga con arena: fracción de grano pendiente de salir. */
+  private leakAcc = 0;
   /** Veces que se ha echado (con arena, cada una son varios granos: el sonido va por tanda). */
   drops = 0;
   /** La pieza que no pudo salir porque el montón tapaba la boca del grifo. */
@@ -96,7 +100,8 @@ export class Pile {
       for (let i = 0; i < N; i++) {
         const a = pts[i], b = pts[i + 1];
         const yMid = (a.y + b.y) / 2;
-        if (side === 1 && this.holeBand && yMid > this.holeBand[0] && yMid < this.holeBand[1]) continue;
+        // Con arena la pared va entera: el hueco se atascaba (salían 3 granos de 1100) y la fuga la dosifica leakSand().
+        if (side === 1 && kind !== 'arena' && this.holeBand && yMid > this.holeBand[0] && yMid < this.holeBand[1]) continue;
         const dx = b.x - a.x, dy = b.y - a.y, len = Math.hypot(dx, dy);
         // Normal hacia fuera del vaso (en coordenadas con y hacia arriba).
         const nx = side * dy / len, ny = -side * dx / len;
@@ -107,7 +112,9 @@ export class Pile {
       }
     }
     const r0 = vessel.radius(0) * SOLID_PX_RADIUS;
-    walls.push(Matter.Bodies.rectangle(0, FLOOR / 2, 2 * (r0 + WALL), FLOOR, { isStatic: true, friction: s.wallFriction }));
+    // Con arena, un fondo grueso: los granos son tan pequeños que al caer atravesaban el de 4 px.
+    const grueso = kind === 'arena' ? FLOOR + 40 : FLOOR;
+    walls.push(Matter.Bodies.rectangle(0, grueso / 2, 2 * (r0 + WALL), grueso, { isStatic: true, friction: s.wallFriction }));
     // Mesa (un poco por debajo del fondo del vaso) y topes a los lados de lo que se ve.
     walls.push(Matter.Bodies.rectangle(0, FLOOR + 40, TABLE_HALF * 4, 80, { isStatic: true, friction: 0.4 }));
     walls.push(Matter.Bodies.rectangle(-TABLE_HALF - 30, -300, 60, 1200, { isStatic: true }));
@@ -171,7 +178,8 @@ export class Pile {
   private dropSand() {
     const { rng, cfg: { solids: s } } = this;
     const g = this.cfg.sand;
-    for (let i = 0; i < g.clump; i++) {
+    const clump = this.cfg.sandClumpByVessel[this.vessel.id] ?? g.clump;
+    for (let i = 0; i < clump; i++) {
       const r = g.grainMin + rng.next() * Math.max(0, g.grainMax - g.grainMin);
       // Tres granos por fila, en una columna estrecha que cae como un chorrito.
       const x = ((i % 3) - 1) * 8 + rng.signed() * 2;
@@ -214,18 +222,55 @@ export class Pile {
     return { y: top, blocked: tapado || top > base + 1e-6 };
   }
 
-  /** Avanza dt segundos. */
-  step(dt: number) {
+  /** Vaso con fuga y arena: cada tanto sale el grano que está más cerca del agujero, y se despierta a los de
+   * encima para que ocupen su sitio. */
+  private leakSand(dt: number) {
+    const g = this.cfg.sand;
+    const hy = this.cfg.leak.height * this.hPx, hx = this.vessel.radius(this.cfg.leak.height) * SOLID_PX_RADIUS;
+    this.leakAcc = Math.min(1, this.leakAcc + g.leakRate * dt);
+    if (this.leakAcc < 1) return;
+    let sale: Piece | null = null, cerca = this.cfg.leak.sizePx / 2;
+    for (const p of this.pieces) {
+      if (p.escaped || p === this.out) continue;
+      const d = Math.hypot(p.x - hx, p.y - hy);
+      if (d < cerca) { cerca = d; sale = p; }
+    }
+    if (!sale) return;
+    this.leakAcc = 0;
+    sale.escaped = true;
+    Matter.Sleeping.set(sale.body, false);
+    Matter.Body.setPosition(sale.body, { x: hx + WALL + sale.w, y: -hy });
+    Matter.Body.setVelocity(sale.body, { x: 1.2, y: 0 });
+    for (const p of this.pieces) {
+      // Los que quedan por encima de la ladera que baja al agujero (unos 30°): sin apoyo, tienen que resbalar.
+      if (!p.escaped && p.body.isSleeping && p.y - hy > (hx - p.x) * 0.6 - 15) Matter.Sleeping.set(p.body, false);
+    }
+    const fuera = this.pieces.filter(p => p.escaped);
+    if (fuera.length > g.leakKept) {
+      Matter.Composite.remove(this.engine.world, fuera[0].body);
+      this.pieces.splice(this.pieces.indexOf(fuera[0]), 1);
+      for (const p of fuera) Matter.Sleeping.set(p.body, false); // los de encima caen a ocupar el hueco
+    }
+  }
+
+  /** Avanza dt segundos. Con `juzgar` a false (el pase del móvil) nadie pierde: lo que se haya salido
+   * cuenta en cuanto empieza el turno, y la culpa es de quien echó lo último. */
+  step(dt: number, juzgar = true) {
+    if (this.kind === 'arena' && this.holeBand && !this.out) this.leakSand(dt);
     const ms = (dt * 1000) / SUBSTEPS;
     for (let i = 0; i < SUBSTEPS; i++) Matter.Engine.update(this.engine, ms);
-    if (this.plugged && !this.out) this.out = this.plugged;
+    if (juzgar && this.plugged && !this.out) this.out = this.plugged;
     let calm = true;
+    const fugaArena = this.kind === 'arena' && this.holeBand !== null;
     for (const p of this.pieces) {
       p.x = p.body.position.x;
       p.y = -p.body.position.y;
       p.angle = -p.body.angle;
-      if (p.body.speed > this.cfg.solids.calmSpeed || Math.abs(p.body.angularSpeed) > 0.03) calm = false;
-      if (!this.out && !p.escaped && this.isOutside(p)) {
+      // Por la fuga siempre se mueve algo: ni lo escapado ni lo que baja despacio hacia el agujero alarga el
+      // turno (esperaba los 10 s de maxSettle); solo lo que aún cae.
+      if (fugaArena) { if (!p.escaped && p.body.speed > SAND_FALLING) calm = false; }
+      else if (p.body.speed > this.cfg.solids.calmSpeed || Math.abs(p.body.angularSpeed) > 0.03) calm = false;
+      if (juzgar && !this.out && !p.escaped && this.isOutside(p)) {
         // Si sale por primera vez a la altura del agujero, se ha colado: no cuenta como desborde.
         const b = this.holeBand;
         if (b && p.x > 0 && p.y > b[0] - p.h && p.y < b[1] + p.h) p.escaped = true;
@@ -243,10 +288,27 @@ export class Pile {
   /** Por debajo del borde y fuera del perfil del vaso: se ha salido. */
   private isOutside(p: Piece) {
     if (p.y > this.hPx - 6) return false;
-    // Un grano de arena apretado contra el fondo o la pared se hunde medio píxel en ellos al resolver el
-    // choque: no es que se haya salido. Se le da 3 px de margen (sin esto, el 75 % de las rondas las perdía el asiento 1).
-    if (p.kind === 'arena') return !this.inside(p.x - Math.sign(p.x) * 3, Math.max(p.y, 0));
+    // Un grano de arena apretado se hunde en el cristal al resolver el choque: no es que se haya salido (con 3 px
+    // de margen, en el matraz perdía casi siempre alguien sin motivo). Lo que de verdad cae por fuera queda a más de
+    // un grosor de pared; hasta la mitad de ella, el motor lo devuelve dentro.
+    // Por debajo del fondo no se sale nadie: ahí solo se llega hundido bajo el peso del montón.
+    if (p.kind === 'arena') {
+      if (p.y <= 0 && Math.abs(p.x) < this.vessel.radius(0) * SOLID_PX_RADIUS) return false;
+      return !this.inside(p.x, p.y) && this.distToGlass(p.x, p.y) > WALL / 2;
+    }
     return !this.inside(p.x, p.y);
+  }
+
+  /** Distancia (px) al perfil del vaso, fondo incluido. */
+  private distToGlass(x: number, y: number) {
+    let min = Infinity;
+    for (let i = 0, j = this.poly.length - 1; i < this.poly.length; j = i++) {
+      const a = this.poly[j], b = this.poly[i];
+      const dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.min(1, Math.max(0, ((x - a.x) * dx + (y - a.y) * dy) / l2)) : 0;
+      min = Math.min(min, Math.hypot(x - a.x - t * dx, y - a.y - t * dy));
+    }
+    return min;
   }
 
   private inside(x: number, y: number) {

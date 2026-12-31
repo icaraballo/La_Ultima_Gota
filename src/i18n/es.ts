@@ -68,10 +68,12 @@ export const es = {
   zonaEchar: 'Toca: gota · Mantén: chorro',
   zonaPiezas: 'Toca: echa · Mantén: sigue echando',
   zonaMover: 'Arrastra el vaso para elegir dónde cae',
+  /** Con líquidos el nivel sube igual caiga donde caiga: no se promete otra cosa. */
+  zonaMoverLiquido: 'Arrastra el vaso para moverlo',
   ver3d: 'Ver en 3D',
   volverDe3d: 'Volver',
   ver3dAyuda: 'Arrastra para girar o mirar desde arriba',
-  vasoMovible: 'El vaso. Arrástralo para elegir dónde cae',
+  vasoMovible: 'El vaso. Arrástralo para moverlo',
   cayendo: '…',
 
   eliminado: (nombre: string) => `${nombre} ha dejado caer la última gota`,

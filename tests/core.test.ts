@@ -921,11 +921,14 @@ describe('mover el vaso (v0.19.0)', () => {
     expect([g.pile!.aimX, g.pile!.aimZ]).toEqual([0, 0]);
   });
 
-  it('con líquidos el vaso no se mueve', () => {
-    const g = new Game(['A', 'B'], { seed: 3 });
-    g.ready();
-    expect(g.moveLimit).toBe(0);
-    expect(() => g.aim(20, 20)).not.toThrow();
+  it('con líquidos también se mueve, pero el nivel sube igual', () => {
+    const nivel = (x: number, z: number) => {
+      const g = new Game(['A', 'B'], { seed: 3 });
+      echa(g, x, z, 1);
+      expect(Math.hypot(g.aimX, g.aimZ)).toBeCloseTo(Math.hypot(x, z), 6);
+      return g.glass.volume;
+    };
+    expect(nivel(40, -30)).toBe(nivel(0, 0));
   });
 
   it('cargar un lado rebosa antes que repartir por el centro', () => {

@@ -70,7 +70,7 @@ export class Grabadora {
       time: faucet.time, flow: faucet.flow, inAir: [...faucet.inAir],
       pieces: pile ? pile.pieces.map(p => ({ ...p })) : null,
       arena: pile?.kind === 'arena' ? this.copiaArena(pile) : null,
-      out: pile?.out ? { ...pile.out } : null, aimX: pile?.aimX ?? 0, aimZ: pile?.aimZ ?? 0,
+      out: pile?.out ? { ...pile.out } : null, aimX: g.aimX, aimZ: g.aimZ,
       pressing: g.pressing, leaking: g.leaking,
     });
     if (this.desborde === null && !g.overflowed) {
@@ -107,9 +107,9 @@ export class Grabadora {
     Object.assign(glass, this.glass ?? g.glass);
     const faucet = { time: 0, flow: 0, inAir: [] as Parcel[] };
     const pile = g.pile ? {
-      kind: g.pile.kind, pieces: [] as Piece[], out: null as Out | null, arena: undefined as SandView | undefined, aimX: 0, aimZ: 0,
+      kind: g.pile.kind, pieces: [] as Piece[], out: null as Out | null, arena: undefined as SandView | undefined,
     } : null;
-    const doble = { glass, faucet, pile, contentId: g.contentId, vesselId: g.vesselId, pressing: false, leaking: false, phase: 'desborde', poured: true };
+    const doble = { glass, faucet, pile, contentId: g.contentId, vesselId: g.vesselId, pressing: false, leaking: false, phase: 'desborde', poured: true, aimX: 0, aimZ: 0 };
     const fotos = this.fotos;
     return t => {
       const f = fotos[Math.min(fotos.length - 1, Math.floor(t * REPETICION.velocidad / this.dt))];
@@ -120,11 +120,12 @@ export class Grabadora {
           pile.pieces = f.pieces;
           pile.out = f.out;
           pile.arena = f.arena ?? undefined;
-          pile.aimX = f.aimX;
-          pile.aimZ = f.aimZ;
+
         }
         doble.pressing = f.pressing;
         doble.leaking = f.leaking;
+        doble.aimX = f.aimX;
+        doble.aimZ = f.aimZ;
       }
       return doble as unknown as Game;
     };

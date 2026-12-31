@@ -109,6 +109,7 @@ export function startApp(root: HTMLElement) {
         <div class="despues" id="j-despues"></div>
       </header>
       <canvas id="j-vaso"></canvas>
+      <div class="marca-mover" id="j-mover" hidden>${iconos.mover}<span></span></div>
       <footer class="controles">
         <button class="zona" id="j-zona"></button>
       </footer>
@@ -170,9 +171,7 @@ export function startApp(root: HTMLElement) {
     zonaUsada = usada;
     zona.classList.toggle('usada', usada);
     const piezas = game?.pile != null;
-    zona.innerHTML = usada ? `<span>${t.cayendo}</span>` : `${iconos.gota}<span>${piezas ? t.zonaPiezas : t.zonaEchar}</span>${piezas ? `<small>${t.zonaMover}</small>` : ''}`;
-    canvas.classList.toggle('movible', piezas);
-    canvas.setAttribute('aria-label', piezas ? t.vasoMovible : '');
+    zona.innerHTML = usada ? `<span>${t.cayendo}</span>` : `${iconos.gota}<span>${piezas ? t.zonaPiezas : t.zonaEchar}</span>`;
   }
 
   const botonTema = () => tema === 'noche'
@@ -552,23 +551,36 @@ export function startApp(root: HTMLElement) {
   window.addEventListener('pagehide', soltarSiPulsa);
   window.addEventListener('blur', soltarSiPulsa);
 
-  // ── Mover el vaso y «Ver en 3D» (v0.19.0), solo con piezas y arena ──
+  // ── Mover el vaso y «Ver en 3D» (v0.19.0), con todo lo que se echa ──
+  canvas.classList.add('movible');
+  canvas.setAttribute('aria-label', t.vasoMovible);
   let dedo: number | null = null, dx0 = 0, dy0 = 0;
+  // La etiqueta «Arrastra el vaso»: en cada turno, hasta que lo mueve o echa.
+  const marca = $('j-mover');
+  let movido = false;
+  function pintarMarca(g: Game) {
+    if (g.phase !== 'echando') movido = false;
+    const oculta = g.phase !== 'echando' || movido || g.pressing || g.poured;
+    if (marca.hidden === oculta) return;
+    marca.hidden = oculta;
+    if (!oculta) marca.querySelector('span')!.textContent = g.pile ? t.zonaMover : t.zonaMoverLiquido;
+  }
   canvas.addEventListener('pointerdown', e => {
-    if (!game?.pile || dedo !== null) return;
+    if (!game || dedo !== null) return;
     e.preventDefault();
     dedo = e.pointerId; dx0 = e.clientX; dy0 = e.clientY;
     canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
-    if (e.pointerId !== dedo || !game?.pile) return;
+    if (e.pointerId !== dedo || !game) return;
     // Con el móvil tumbado la interfaz va girada: el arrastre se lee en los ejes de la pantalla de juego.
     const [dx, dy] = aEjesDeJuego(e.clientX - dx0, e.clientY - dy0);
     dx0 = e.clientX; dy0 = e.clientY;
     if (viendo3d) { if (vista instanceof Escena3D) vista.girar(dx * 0.011, dy * 0.006); return; }
     // El vaso sigue al dedo, así que la boca del grifo va al revés. Hacia el fondo se ve encogido: va más deprisa.
     const k = vista.pxPorPixel;
-    game.aim(game.pile.aimX - dx * k, game.pile.aimZ - dy * k * 1.6);
+    game.aim(game.aimX - dx * k, game.aimZ - dy * k * 1.6);
+    movido = true;
   });
   const soltarVaso = (e: PointerEvent) => { if (e.pointerId === dedo) dedo = null; };
   canvas.addEventListener('pointerup', soltarVaso);
@@ -576,7 +588,7 @@ export function startApp(root: HTMLElement) {
 
   let viendo3d = false;
   /** Se puede mirar cuando nadie echa. En el esmerilado, solo al acabar la ronda: por la boca se vería lo que tapa. */
-  const puedeVer3d = (g: Game) => vista instanceof Escena3D && !!g.pile && (g.phase === 'desborde' || (!g.glass.vessel.frosted && g.pile.drops > 0));
+  const puedeVer3d = (g: Game) => vista instanceof Escena3D && (g.phase === 'desborde' || !g.glass.vessel.frosted);
   const botonVer3d = (g: Game) => puedeVer3d(g) ? `<button class="boton con-icono" id="ver-3d">${iconos.cubo}${t.ver3d}</button>` : '';
   function ver3d(si: boolean) {
     if (!(vista instanceof Escena3D)) return;
@@ -749,6 +761,7 @@ export function startApp(root: HTMLElement) {
         }
         setZona(game.poured);
         pintarReloj(game);
+        pintarMarca(game);
         if (game.phase === 'desborde' && !repeVista && grabadora.lista) empezarRepeticion();
         for (const ev of observador.eventos(game)) {
           sonido.sonar(ev);
@@ -770,7 +783,8 @@ export function startApp(root: HTMLElement) {
       } else if (demo) {
         // La intro: la escena de demostración, sin sonido ni vibración.
         while (acc >= DT) { demo.step(DT); acc -= DT; }
-        vista.draw(demo.game, nowMs / 1000);
+        if (vista instanceof Escena3D) vista.draw(demo.game, nowMs / 1000, true);
+        else vista.draw(demo.game, nowMs / 1000);
       } else {
         acc = 0;
       }

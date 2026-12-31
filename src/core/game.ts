@@ -173,17 +173,23 @@ export class Game {
     this.turnStartedAt = this.time;
   }
 
-  /** Hasta dónde llega el grifo desde el eje del vaso (px); 0 con líquidos: no se mueve. */
+  /** Dónde está la boca del grifo respecto al eje del vaso (px). Con líquidos solo cambia el dibujo: el
+   * nivel sube igual caiga donde caiga. */
+  aimX = 0;
+  aimZ = 0;
+
+  /** Hasta dónde llega el grifo desde el eje del vaso (px). */
   get moveLimit(): number {
-    return this.pile ? Math.max(0, this.glass.vessel.radius(1) * SOLID_PX_RADIUS - this.cfg.move.margin) : 0;
+    return Math.max(0, this.glass.vessel.radius(1) * SOLID_PX_RADIUS - this.cfg.move.margin);
   }
 
   /** Mueve el vaso bajo el grifo: deja la boca en (x, z), en px desde el eje. Solo en tu turno. */
   aim(x: number, z: number) {
-    if (this.phase !== 'echando' || !this.pile) return;
+    if (this.phase !== 'echando') return;
     const d = Math.hypot(x, z), f = d > this.moveLimit ? this.moveLimit / d : 1;
-    this.pile.aimX = x * f;
-    this.pile.aimZ = z * f;
+    this.aimX = x * f;
+    this.aimZ = z * f;
+    if (this.pile) { this.pile.aimX = this.aimX; this.pile.aimZ = this.aimZ; }
   }
 
   press() {

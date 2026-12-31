@@ -93,7 +93,7 @@ export const config = {
   } as Record<'canicas' | 'monedas' | 'dados', Record<string, number>>,
 
   /**
-   * Mover el vaso (v0.19.0), solo con piezas y arena: la boca del grifo se queda a `margin` px del borde
+   * Mover el vaso (v0.19.0), con todo; con líquidos es solo el gesto (31-12-2026, decisión de Iñigo): la boca del grifo se queda a `margin` px del borde
    * como poco, para que lo que cae entre.
    */
   move: { margin: 14 },

@@ -109,6 +109,8 @@ export class Barra2D {
       const t = Math.min(1, Math.max(0, (faucet.time - p.emitted) / (p.arrival - p.emitted)));
       return spoutY + (surfaceY - dome - spoutY) * t * t;
     };
+    // El vaso está quieto: se mueve por dónde cae.
+    const bx = cx + game.aimX * (gw / 2) / SOLID_PX_RADIUS;
     const stream = faucet.inAir.filter(p => p.kind === 'stream');
     ctx.fillStyle = AGUA;
     for (let i = 0; i < stream.length; i++) {
@@ -116,13 +118,13 @@ export class Barra2D {
       const y0 = fall(p);
       const y1 = i + 1 < stream.length ? fall(stream[i + 1]) : spoutY;
       const half = Math.max(1.2, Math.min(10, (p.volume * 60) * 55));
-      ctx.fillRect(cx - half, Math.min(y0, y1), half * 2, Math.abs(y0 - y1) + 1);
+      ctx.fillRect(bx - half, Math.min(y0, y1), half * 2, Math.abs(y0 - y1) + 1);
     }
     for (const p of faucet.inAir) {
       if (p.kind !== 'drop') continue;
       const r = 3 + 2.5 * Math.sqrt(p.volume / 0.006);
       ctx.beginPath();
-      ctx.ellipse(cx, fall(p), r * 0.85, r * 1.15, 0, 0, Math.PI * 2);
+      ctx.ellipse(bx, fall(p), r * 0.85, r * 1.15, 0, 0, Math.PI * 2);
       ctx.fill();
     }
 
@@ -142,11 +144,6 @@ export class Barra2D {
     // Canicas y monedas (el vaso 2D es recto: se dibujan con su posición en el corte del vaso).
     if (game.pile) {
       const kx = (gw / 2) / SOLID_PX_RADIUS, ky = ghRecto / SOLID_PX_PER_H;
-      // El vaso está quieto y es la boca la que se mueve: una raya marca dónde cae.
-      if (game.phase === 'echando' && !game.poured) {
-        ctx.fillStyle = this.cristal;
-        ctx.fillRect(cx + game.pile.aimX * kx - 1, spoutY + 4, 2, 14);
-      }
       if (game.pile.kind === 'arena') {
         // Lo más alto de la arena en cada columna, vista de frente.
         const { top, floor, inside, cell, falling, table } = game.pile.arena, N = SAND_N;
@@ -230,9 +227,9 @@ export class Barra2D {
 
     // Grifo.
     ctx.fillStyle = '#b9c2cc';
-    ctx.fillRect(0, spoutY - 30, cx + 10, 14);
-    ctx.fillRect(cx - 9, spoutY - 30, 18, 30);
+    ctx.fillRect(0, spoutY - 30, bx + 10, 14);
+    ctx.fillRect(bx - 9, spoutY - 30, 18, 30);
     ctx.fillStyle = '#8d97a2';
-    ctx.fillRect(cx - 11, spoutY - 4, 22, 5);
+    ctx.fillRect(bx - 11, spoutY - 4, 22, 5);
   }
 }

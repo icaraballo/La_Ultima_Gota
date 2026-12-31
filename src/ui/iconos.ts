@@ -17,6 +17,8 @@ export const iconos = {
   ajustes: svg(24, 24, '<path d="M4 6h16M4 12h16M4 18h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="9" cy="6" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2.2"/><circle cx="15.5" cy="12" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2.2"/><circle cx="7.5" cy="18" r="2.4" fill="var(--panel)" stroke="currentColor" stroke-width="2.2"/>'),
   /** Repetición (flecha en círculo). */
   repetir: svg(20, 20, '<path d="M16 10 A6 6 0 1 1 13.5 5.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M12 2.5 L15 5 L12 8" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>'),
+  /** Mover el vaso: cuatro flechas. */
+  mover: svg(20, 20, '<path d="M10 2 V18 M2 10 H18 M7.5 4.5 L10 2 L12.5 4.5 M7.5 15.5 L10 18 L12.5 15.5 M4.5 7.5 L2 10 L4.5 12.5 M15.5 7.5 L18 10 L15.5 12.5" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>'),
   /** Ver en 3D: un cubo. */
   cubo: svg(22, 22, '<path d="M11 2 L19 6.5 V15.5 L11 20 L3 15.5 V6.5 Z M3 6.5 L11 11 L19 6.5 M11 11 V20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>'),
   // Resumen del final (v0.12.0): generoso, rata, al límite e indeciso.

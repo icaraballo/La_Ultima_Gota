@@ -8,7 +8,7 @@
 
 export const NOVEDADES: Record<string, string[]> = {
   '0.19.0': [
-    '+ Con canicas, monedas, dados y arena, ahora mueves el vaso: arrástralo a los lados, adelante o atrás para elegir dónde cae.',
+    '+ Ahora mueves el vaso: arrástralo a los lados, adelante o atrás. Con canicas, monedas, dados y arena, eliges dónde cae.',
     '+ Botón «Ver en 3D» entre turnos: gira el vaso y míralo desde arriba.',
     '~ Las piezas y la arena llenan el vaso entero, con fondo de verdad.',
     '~ En los vasos de cuello estrecho las piezas son más pequeñas y cada toque echa varias.',

@@ -36,8 +36,8 @@ const TABLE_FRONT = 1.6;
 const TILT = THREE.MathUtils.degToRad(9);
 /** Píxeles del motor de las piezas → unidades de la escena (el vaso mide 250 px y H de alto). */
 const SOLID_K = H / SOLID_PX_PER_H;
-/** Con piezas la cámara mira más desde arriba: hay que ver si algo cae delante o detrás. */
-const TILT_SOLIDS = 0.36;
+/** Jugando, la cámara mira más desde arriba que en la intro: hay que ver si algo cae delante o detrás. */
+const TILT_PLAY = 0.36;
 /** Hasta dónde se inclina «Ver en 3D» (rad). */
 const TILT_MAX = 1.05;
 
@@ -280,7 +280,7 @@ const CORONA = Array.from({ length: CORONA_N }, (_, i) => {
   return { a, vy: 1.2 + 0.6 * k, vh: 0.2 + 0.35 * Math.abs(Math.sin(a)), r: 5 + 1.5 * ((i * 0.37) % 1) };
 });
 
-interface Splash { t0: number }
+interface Splash { t0: number; x: number; z: number }
 
 export class Escena3D {
   showLimit = false;
@@ -399,6 +399,10 @@ export class Escena3D {
   private libre: { yaw: number; tilt: number } | null = null;
   private tilt = TILT;
   private view = { x: 0, z: 0 };
+  /** Lo que gira con «Ver en 3D» además de las piezas: el agujero, las burbujas, la espuma y el desborde. */
+  private giro = new THREE.Group();
+  /** Desde dónde salió cada gota o tramo de chorro: si se mueve el vaso, lo que ya cae no se mueve con el grifo. */
+  private origen = new WeakMap<Parcel, { x: number; z: number }>();
   private camBase = { d: 10, yc: 1 };
   private outRing: THREE.Mesh;
   private outRingMat = basic('#e8735f');
@@ -434,7 +438,7 @@ export class Escena3D {
   private blurScene = new THREE.Scene();
   private blurCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   /** Vaso con fuga: el agujero (un disco de tinta en el cristal) y el chorrito que sale. */
-  private holeMat = basic('#000');
+  private holeMat = basic('#000', { side: THREE.DoubleSide });
   private hole = new THREE.Mesh(new THREE.CircleGeometry(0.07, 18), this.holeMat);
   private leakMat = basic('#4FA9E6');
   private leakStream = new THREE.Mesh(new THREE.BufferGeometry(), this.leakMat);
@@ -573,11 +577,12 @@ export class Escena3D {
     this.rim.renderOrder = 5;
 
     scene.add(this.liquidBody, this.liquidGloss, this.foamBody, this.surface, this.contact, this.domeLine,
-      ...this.foamDots, this.bubbles, this.drops, this.dropsInk, this.dropsHi, this.stream, this.streamInk,
-      this.streamHi, this.bits, this.bitsInk, ...this.ripples, ...this.rivers, ...this.riversInk,
-      this.puddleInk, this.puddle, this.puddleHi, ...this.riversHi, this.wave, this.surfHi, this.base, this.baseHi,
+      this.drops, this.dropsInk, this.dropsHi, this.stream, this.streamInk,
+      this.streamHi, this.bits, this.bitsInk, ...this.ripples, this.giro, this.wave, this.surfHi, this.base, this.baseHi,
       ...this.wallBands, this.glass, ...this.glassHi, this.glassLine,
-      this.rimInk, this.rim, this.limitRing, this.hole, this.leakStream, this.frost);
+      this.rimInk, this.rim, this.limitRing, this.frost);
+    this.giro.add(...this.foamDots, this.bubbles, ...this.rivers, ...this.riversInk, ...this.riversHi,
+      this.puddleInk, this.puddle, this.puddleHi, this.hole, this.leakStream);
     this.setTema('noche');
   }
 
@@ -716,15 +721,16 @@ export class Escena3D {
   private placeCamera(tilt: number, x: number, z: number) {
     const { d, yc } = this.camBase, cam = this.camera;
     // Mirando desde arriba, el centro baja hacia la mitad del vaso para que no se salga por abajo.
-    const k = Math.min(1, Math.max(0, (tilt - TILT) / (TILT_MAX - TILT)));
-    const y = yc + (1.1 - yc) * k;
+    const k = Math.min(1, Math.max(0, (tilt - TILT_PLAY) / (TILT_MAX - TILT_PLAY)));
+    // Jugando sube un poco: a chorro, el pomo del grifo se salía por arriba (como el UB-07).
+    const sube = 0.09 * Math.min(1, Math.max(0, (tilt - TILT) / (TILT_PLAY - TILT)));
+    const y = yc + sube + (1.1 - yc - sube) * k;
     cam.position.set(x, y + d * Math.sin(tilt), z + d * Math.cos(tilt));
     cam.lookAt(x, y, z);
     this.wall.position.x = x;
     this.wall.position.z = WALL_Z + z;
     for (const t of this.table) { t.mesh.position.x = x; t.mesh.position.z = t.z + z; }
-    this.hopper.position.x = x;
-    this.hopper.position.z = z;
+    for (const g of [this.hopper, this.faucet]) { g.position.x = x; g.position.z = z; }
   }
 
   /** «Ver en 3D»: con true, el dedo manda en el giro; con false, vuelve a la vista de jugar. */
@@ -937,7 +943,7 @@ export class Escena3D {
     this.lastLiquid = this.lastFoamTop = this.lastSurfR = this.lastDome = -1;
   }
 
-  /** Las piezas o la arena, el aro de la que se ha salido y el que marca dónde cae. */
+  /** Las piezas o la arena y el aro de la que se ha salido. */
   private drawPile(game: Game, now: number) {
     const pile = game.pile;
     this.piezas.draw(pile as HeapView | null, game.glass.vessel, now);
@@ -948,10 +954,6 @@ export class Escena3D {
       this.outRing.position.set(out.x * SOLID_K, out.y * SOLID_K, out.z * SOLID_K);
       this.outRing.lookAt(this.camera.position);
       this.outRing.scale.setScalar(((out.kind === 'canicas' || out.kind === 'arena' ? out.w : out.w / 2) + 7) * SOLID_K);
-    }
-    this.aimRing.visible = !!pile && !this.libre && game.phase === 'echando' && !game.poured && !game.pressing;
-    if (pile && this.aimRing.visible) {
-      this.aimRing.position.set(pile.aimX * SOLID_K, pile.heightAt(pile.aimX, pile.aimZ) * SOLID_K + 0.02, pile.aimZ * SOLID_K);
     }
   }
 
@@ -991,22 +993,24 @@ export class Escena3D {
     mesh.setMatrixAt(i, m.matrix);
   }
 
-  private setRipple(i: number, y: number, r: number, opacity: number) {
+  private setRipple(i: number, y: number, r: number, opacity: number, x: number, z: number) {
     const mesh = this.ripples[i];
     mesh.geometry.dispose();
     mesh.geometry = ringGeometry(r, 2.4 * PX);
-    mesh.position.y = y + 0.004;
+    mesh.position.set(x, y + 0.004, z);
     this.rippleMats[i].opacity = opacity;
     mesh.visible = true;
   }
 
-  draw(game: Game, now: number) {
+  /** Con `intro`, la pantalla de arranque: la cámara baja de siempre y sin el aro de dónde cae. */
+  draw(game: Game, now: number, intro = false) {
     this.fit();
     const { glass, faucet } = game;
     // La vista va con suavidad hacia donde toca: cambia de turno (el vaso vuelve al centro) sin saltos.
-    const aim = this.libre || !game.pile ? { x: 0, z: 0 } : { x: game.pile.aimX * SOLID_K, z: game.pile.aimZ * SOLID_K };
-    const tiltTo = this.libre?.tilt ?? (game.pile ? TILT_SOLIDS : TILT);
-    this.tilt += (tiltTo - this.tilt) * 0.25;
+    const aim = this.libre ? { x: 0, z: 0 } : { x: game.aimX * SOLID_K, z: game.aimZ * SOLID_K };
+    const tiltTo = this.libre?.tilt ?? (intro ? TILT : TILT_PLAY);
+    if (Math.abs(tiltTo - this.tilt) > 0.001) this.lastDome = -1; // la silueta de la cúpula depende de la cámara
+    this.tilt = intro ? TILT : this.tilt + (tiltTo - this.tilt) * 0.25;
     this.view.x += (aim.x - this.view.x) * 0.45;
     this.view.z += (aim.z - this.view.z) * 0.45;
     this.placeCamera(this.tilt, this.view.x, this.view.z);
@@ -1014,7 +1018,8 @@ export class Escena3D {
     const solid = isSolid(game.contentId);
     const liquidId: LiquidId = isSolid(game.contentId) ? 'agua' : game.contentId;
     if (liquidId !== this.liquidId) this.setLiquid(liquidId);
-    this.faucet.visible = !solid;
+    this.faucet.visible = !solid && !this.libre;
+    this.giro.rotation.y = this.libre?.yaw ?? 0;
     this.hopper.visible = solid && !this.libre;
     this.drawPile(game, now);
     if (glass !== this.lastGlass) {
@@ -1084,7 +1089,7 @@ export class Escena3D {
       this.lastDome = dome;
       // Silueta de la cúpula vista desde la cámara (algo picada): donde el rayo la roza, que
       // queda por detrás del eje. Si la cúpula es baja, la silueta es el propio borde de atrás.
-      const tanA = (this.camera.position.y - ySurf) / this.camera.position.z;
+      const tanA = (this.camera.position.y - ySurf) / (this.camera.position.z - this.view.z);
       const zs = -Math.min(rTop * 0.97, rTop * rTop * tanA / (2 * Math.max(dome, 1e-4)));
       const xs = Math.sqrt(rTop * rTop - zs * zs);
       this.domeLine.visible = dome > 0.01;
@@ -1140,6 +1145,26 @@ export class Escena3D {
       const t = Math.min(1, Math.max(0, (faucet.time - p.emitted) / (p.arrival - p.emitted)));
       return SPOUT_Y + (surfaceY - SPOUT_Y) * t * t;
     };
+    // Dónde está lo que cae, a los lados: bajo donde estaba el grifo al salir. Si por debajo el vaso se
+    // estrecha (la copa), resbala por el cristal en vez de atravesarlo.
+    const lado = (o: { x: number; z: number }, y: number) => {
+      const d = Math.hypot(o.x, o.z), max = y >= GH ? Infinity : Math.max(0, R * v.radius(Math.max(0, y / GH)) * LIQ_R - 0.05);
+      const f = d > max ? max / d : 1;
+      return { x: o.x * f, z: o.z * f };
+    };
+    const desde = (p: Parcel) => {
+      let o = this.origen.get(p);
+      if (!o) { o = { ...this.view }; this.origen.set(p, o); }
+      return o;
+    };
+    // Donde llega ahora, sobre la superficie; y el aro que lo marca antes de echar.
+    const cae = lado(this.view, Math.min(ySurf, GH - 1e-4));
+    this.aimRing.visible = !intro && !this.libre && game.phase === 'echando' && !game.poured && !game.pressing;
+    if (this.aimRing.visible) {
+      const pile = game.pile, rho2 = (cae.x * cae.x + cae.z * cae.z) / (rTop * rTop);
+      if (pile) this.aimRing.position.set(game.aimX * SOLID_K, pile.heightAt(game.aimX, game.aimZ) * SOLID_K + 0.02, game.aimZ * SOLID_K);
+      else this.aimRing.position.set(cae.x, ySurf + dome * (1 - rho2) + 0.02, cae.z);
+    }
     let nd = 0, ns = 0;
     const stream = faucet.inAir.filter(p => p.kind === 'stream');
     for (let i = 0; i < stream.length && ns < MAX_STREAM; i++) {
@@ -1150,9 +1175,10 @@ export class Escena3D {
       const r = Math.min(0.08, Math.max(0.016, 0.2 * Math.sqrt(flow))) * (1 - 0.35 * k);
       const len = Math.abs(y1 - y0) + 0.004;
       const y = (y0 + y1) / 2;
-      this.setInstance(this.stream, ns, 0, y, 0, r, len, r);
-      this.setInstance(this.streamInk, ns, 0, y, 0, r, len, r);
-      this.setInstance(this.streamHi, ns, -r * 0.4, y, r * 0.85, 1.5 * PX, len, 1.5 * PX);
+      const { x, z } = lado(desde(stream[i]), y);
+      this.setInstance(this.stream, ns, x, y, z, r, len, r);
+      this.setInstance(this.streamInk, ns, x, y, z, r, len, r);
+      this.setInstance(this.streamHi, ns, x - r * 0.4, y, z + r * 0.85, 1.5 * PX, len, 1.5 * PX);
       ns++;
     }
     const drops = new Set<Parcel>();
@@ -1161,15 +1187,16 @@ export class Escena3D {
       drops.add(p);
       const r = 0.05 * Math.cbrt(p.volume / 0.025) + 0.012;
       const y = fall(p);
-      this.setInstance(this.drops, nd, 0, y, 0, r);
-      this.setInstance(this.dropsInk, nd, 0, y, 0, r);
-      this.setInstance(this.dropsHi, nd, -r * 0.35, y, r * 0.75, r * 0.28);
+      const { x, z } = lado(desde(p), y);
+      this.setInstance(this.drops, nd, x, y, z, r);
+      this.setInstance(this.dropsInk, nd, x, y, z, r);
+      this.setInstance(this.dropsHi, nd, x - r * 0.35, y, z + r * 0.75, r * 0.28);
       nd++;
     }
     // Gotas que acaban de llegar: anillo de salpicadura y tres gotitas.
     for (const p of this.prevDrops) {
       if (!drops.has(p) && p.arrival <= faucet.time + 1e-6) {
-        this.splashes.push({ t0: now });
+        this.splashes.push({ t0: now, ...lado(desde(p), Math.min(ySurf, GH - 1e-4)) });
         if (this.splashes.length > MAX_SPLASH) this.splashes.shift();
       }
     }
@@ -1178,9 +1205,9 @@ export class Escena3D {
     this.stream.count = this.streamInk.count = this.streamHi.count = ns;
 
     let nr = 0, nbits = 0;
-    const bit = (x: number, y: number, r: number) => {
-      this.setInstance(this.bits, nbits, x, y, 0.05, r);
-      this.setInstance(this.bitsInk, nbits, x, y, 0.05, r);
+    const bit = (x: number, y: number, r: number, z = 0) => {
+      this.setInstance(this.bits, nbits, x, y, z + 0.05, r);
+      this.setInstance(this.bitsInk, nbits, x, y, z + 0.05, r);
       nbits++;
     };
     // Corona del desborde (v0.16.0): una vez, al empezar; cuelga de overflowSince, como todo el
@@ -1196,26 +1223,29 @@ export class Escena3D {
         nbits++;
       }
     }
+    // Las ondas no se salen de la superficie aunque caiga cerca del cristal.
+    const cabe = (o: { x: number; z: number }) => Math.max(0.03, Math.min(rTop * 0.45, rTop - Math.hypot(o.x, o.z)));
     this.splashes = this.splashes.filter(s => now - s.t0 < 0.5);
     for (const s of this.splashes) {
       const t = (now - s.t0) / 0.5;
-      this.setRipple(nr++, surfaceY, Math.min(rTop * 0.45, 0.04 + 0.14 * t), 1 - t);
+      this.setRipple(nr++, surfaceY, Math.min(cabe(s), 0.04 + 0.14 * t), 1 - t, s.x, s.z);
       for (const [vx, vy] of [[-0.35, 1.1], [0.32, 1.25], [0.05, 1.5]]) {
         const tt = t * 0.5;
         const y = surfaceY + vy * tt - 4.5 * tt * tt;
-        if (y > surfaceY - 0.01) bit(vx * tt * 1.4, y, 2.4 * PX);
+        if (y > surfaceY - 0.01) bit(s.x + vx * tt * 1.4, y, 2.4 * PX, s.z);
       }
     }
     // Chorro llegando: dos ondas concéntricas y gotitas que saltan.
     const arriving = stream.length > 0 && stream[0].arrival - faucet.time < 0.05;
     if (arriving) {
       const ph = (now * 2.2) % 1;
-      this.setRipple(nr++, surfaceY, Math.min(rTop * 0.45, 0.06 + 0.09 * ph), 0.9);
-      this.setRipple(nr++, surfaceY, Math.min(rTop * 0.8, 0.14 + 0.12 * ph), 0.6);
-      for (const [vx, vy, o] of [[-0.5, 1.0, 0], [0.55, 1.2, 0.33], [0.3, 1.45, 0.66]]) {
-        const tt = ((now * 2.5 + o) % 1) * 0.42;
+      const o = lado(desde(stream[0]), Math.min(ySurf, GH - 1e-4));
+      this.setRipple(nr++, surfaceY, Math.min(cabe(o), 0.06 + 0.09 * ph), 0.9, o.x, o.z);
+      this.setRipple(nr++, surfaceY, Math.min(Math.max(0.03, rTop - Math.hypot(o.x, o.z)), 0.14 + 0.12 * ph), 0.6, o.x, o.z);
+      for (const [vx, vy, f] of [[-0.5, 1.0, 0], [0.55, 1.2, 0.33], [0.3, 1.45, 0.66]]) {
+        const tt = ((now * 2.5 + f) % 1) * 0.42;
         const y = surfaceY + vy * tt - 5 * tt * tt;
-        if (y > surfaceY) bit(vx * tt * 0.9 + Math.sign(vx) * 0.06, y, 2.2 * PX);
+        if (y > surfaceY) bit(o.x + vx * tt * 0.9 + Math.sign(vx) * 0.06, y, 2.2 * PX, o.z);
       }
     }
     for (let i = nr; i < this.ripples.length; i++) this.ripples[i].visible = false;

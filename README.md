@@ -13,7 +13,7 @@ También en [Google Play](https://play.google.com/store/apps/details?id=icarabal
 
 - **De 2 a 10 jugadores**, sin cuentas ni registros.
 - **11 vasos:** recto, copa, botella, pecera, tarta, chupito, barril, tubo, matraz, esmerilado y con fuga.
-- **9 contenidos:** agua, aceite, cerveza con espuma, leche al fuego, miel, canicas, monedas, dados y arena. Con los cuatro últimos el vaso se mueve: tú eliges dónde cae.
+- **9 contenidos:** agua, aceite, cerveza con espuma, leche al fuego, miel, canicas, monedas, dados y arena. El vaso se mueve bajo el grifo: con los cuatro últimos, tú eliges dónde cae.
 - **3D en cartoon suave**, con modo noche (bar) y modo día (cocina), sonido y vibración.
 
 ## Desarrollo

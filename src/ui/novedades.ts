@@ -7,6 +7,12 @@
 // que contar. tests/novedades.test.ts comprueba que la versión de package.json tiene su entrada.
 
 export const NOVEDADES: Record<string, string[]> = {
+  '0.18.0': [
+    '+ Tres vasos nuevos: el barril, el tubo y el matraz.',
+    '+ Dos cosas nuevas que echar: la miel, que cae despacio y hace un montículo, y los dados, que se apilan en torres.',
+    '+ La arena, con granos de verdad: caen en chorrito, hacen un cono y se apelmazan.',
+    '~ En el vaso con fuga, el agujero deja salir líquido siempre: dudando, apretando o soltando.',
+  ],
   '0.17.13': [
     '+ Al abrir una versión nueva, aquí verás lo que ha cambiado.',
     '+ La app te avisa cuando hay una versión nueva en Google Play y se actualiza sin salir del juego.',
